@@ -317,6 +317,14 @@ p { margin: 0; }
 .rules-box.no { border-color: rgba(255,107,122,0.3); }
 .rules-box.no h3 { color: #ff9aa5; }
 .rules-box.win-rule h3 { color: var(--warn); }
+/* قوانين الشارح (بنفسجي) واللي يخمّن (نعناعي) */
+.rules-box.role-explainer { border-color: rgba(143,123,255,0.35); }
+.rules-box.role-explainer h3 { color: #cfc6ff; }
+.rules-box.role-guesser { border-color: rgba(63,224,181,0.3); }
+.rules-box.role-guesser h3 { color: var(--mint); }
+.role-dot { width: 10px; height: 10px; border-radius: 3px; transform: rotate(45deg); background: currentColor; flex: none; }
+.rules-box ul b { color: var(--text); font-weight: 600; }
+@media (max-width: 480px) { .rules-split { grid-template-columns: 1fr; } }
 .rules-box p b { color: var(--text); font-weight: 600; }
 
 /* ===== طريقة اللعب ===== */

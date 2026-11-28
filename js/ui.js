@@ -89,7 +89,7 @@ WB.UI = (() => {
           <p class="muted">${v.role === "me" ? "دورك تشرح!" : "استلم الجهاز يا"}</p>
           <p class="who">${esc(name)}</p>
         </div>
-        <p class="hint">${v.role === "me" ? "الكلمة بتطلع على جوالك بس. اشرحها لفريقك بدون ما تقولها." : "خذ الجهاز وتأكد إن ما أحد يشوف الشاشة غيرك."}</p>
+        <p class="hint">${v.role === "me" ? "الكلمة بتطلع على جوالك بس. اشرحها لفريقك بالإشارة، بدون ما تتكلم أو تحرّك فمك." : "خذ الجهاز وتأكد إن ما أحد يشوف الشاشة غيرك."}</p>
         <button class="btn btn-primary btn-xl" data-action="ready">${icon("eye")}أنا جاهز، ورّني الكلمة</button>`;
     } else {
       const reading = s.phase === "reveal";
@@ -283,7 +283,7 @@ WB.UI = (() => {
       card.setAttribute("aria-pressed", "true");
       if (isReveal) {
         $('[data-action="start-timer"]').disabled = false;
-        $("#revealHint").textContent = "لا تقولها ولا تقول جزء منها. اضغط الكرت إذا تبي تخفيها.";
+        $("#revealHint").textContent = "لا تتكلم ولا تحرّك فمك، اشرح بالإشارة بس. اضغط الكرت إذا تبي تخفيها.";
       } else {
         playCard.key = `${playCard.key.split(":").slice(0, 2).join(":")}:${word.id}`;
         playCard.shown = true;
@@ -302,7 +302,7 @@ WB.UI = (() => {
     WB.Sound.play(shown ? "reveal" : "tap");
     if (card.id === "revealCard" && card.classList.contains("shown")) {
       $('[data-action="start-timer"]').disabled = false;
-      $("#revealHint").textContent = "لا تقولها ولا تقول جزء منها. اضغط الكرت إذا تبي تخفيها.";
+      $("#revealHint").textContent = "لا تتكلم ولا تحرّك فمك، اشرح بالإشارة بس. اضغط الكرت إذا تبي تخفيها.";
     }
     if (card.id === "revealCard") applyReport();
   }
@@ -422,7 +422,7 @@ WB.UI = (() => {
       } else {
         $("#watchTitle").textContent = `${name} على الشرح الحين`;
         $("#watchSub").textContent = v.myTeam === s.turnTeam
-          ? "خمّن بصوت عالي! الكلمة عند الشارح بس."
+          ? "خمّن بصوت عالي، وقول الكلمة صح مثل ما هي بالضبط!"
           : `ركّز على الشرح وحاول تخمّن الكلمة. إذا خلص وقت فريق ${s.teams[s.turnTeam].name}، عندكم ٢٠ ثانية تسرقونها.`;
       }
     }
