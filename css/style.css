@@ -466,7 +466,8 @@ input[type="range"] { width: 46%; accent-color: var(--violet); }
 .notice code { font-family: ui-monospace, Consolas, monospace; font-size: 0.85em; background: rgba(0,0,0,0.3); padding: 1px 6px; border-radius: 6px; direction: ltr; display: inline-block; }
 
 .sticky-cta {
-  position: sticky; bottom: 0; margin-top: auto; padding: 14px 0 calc(4px + var(--safe-b));
+  /* z-index: يبقى فوق المحتوى اللي يمر تحته (مثل أرقام خطوات «طريقة اللعب») */
+  position: sticky; bottom: 0; z-index: 5; margin-top: auto; padding: 14px 0 calc(4px + var(--safe-b));
   background: linear-gradient(to top, var(--bg) 60%, transparent);
   display: grid; gap: 8px;
 }
