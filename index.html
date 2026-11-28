@@ -52,7 +52,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Lalezar&family=Readex+Pro:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=202611290216" />
+  <link rel="stylesheet" href="css/style.css?v=202611290256" />
 </head>
 <body>
   <!-- أيقونات SVG مشتركة -->
@@ -156,7 +156,7 @@
           </li>
           <li>
             <b>٥</b>
-            <div><h3>جابوها أو سرقوها</h3><p>جابوها قبل الوقت؟ اضغط «جابوها» أو اسحب الكرت لفوق، ويحصل فريقك على نقطة. إذا خلص الوقت أو ضغطت «ما جابوها»، الفريق الثاني عنده <b>٢٠ ثانية يسرقونها</b>، وفريقك ما عاد له نقطة. الشارح يحدد: سرقوها والنقطة لهم، أو ما سرقوها وما أحد ياخذ نقطة. وبعدها الدور ينتقل للفريق الثاني.</p></div>
+            <div><h3>جابوها أو سرقوها</h3><p>جابوها قبل الوقت؟ اضغط «جابوها» أو اسحب الكرت لفوق، ويحصل فريقك على نقطة. إذا خلص الوقت أو ضغطت «ما جابوها»، الفريق الثاني عنده <b>وقت قصير يسرقونها فيه (٢٠ ثانية، وتقدرون تغيّرونه من ٥ إلى ٣٠)</b>، وفريقك ما عاد له نقطة. الشارح يحدد: سرقوها والنقطة لهم، أو ما سرقوها وما أحد ياخذ نقطة. وبعدها الدور ينتقل للفريق الثاني.</p></div>
           </li>
         </ol>
 
@@ -264,6 +264,10 @@
           <div class="panel-row">
             <label for="setupTime">وقت الجولة</label>
             <div class="stepper" data-stepper="roundTime"></div>
+          </div>
+          <div class="panel-row">
+            <label>وقت السرقة</label>
+            <div class="stepper" data-stepper="stealTime"></div>
           </div>
           <div class="panel-row">
             <label for="setupTarget">نقاط الفوز</label>
@@ -447,10 +451,14 @@
             <div class="stepper" data-stepper="roundTime"></div>
           </div>
           <div class="panel-row">
+            <label>وقت السرقة</label>
+            <div class="stepper" data-stepper="stealTime"></div>
+          </div>
+          <div class="panel-row">
             <label>نقاط الفوز</label>
             <div class="stepper" data-stepper="target"></div>
           </div>
-          <p class="muted small" id="settingsOnlineNote" hidden>في اللعب الجماعي، المضيف هو اللي يتحكم بوقت الجولة ونقاط الفوز.</p>
+          <p class="muted small" id="settingsOnlineNote" hidden>في اللعب الجماعي، المضيف هو اللي يتحكم بوقت الجولة ووقت السرقة ونقاط الفوز.</p>
         </div>
         <div class="panel">
           <h3 class="panel-title">الكلمات</h3>
@@ -509,18 +517,18 @@
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/config.js?v=202611290216"></script>
-  <script src="js/reports.js?v=202611290216"></script>
-  <script src="js/words.js?v=202611290216"></script>
-  <script src="js/store.js?v=202611290216"></script>
-  <script src="js/sound.js?v=202611290216"></script>
-  <script src="js/engine.js?v=202611290216"></script>
-  <script src="js/ui.js?v=202611290216"></script>
-  <script src="js/local.js?v=202611290216"></script>
-  <script src="js/transport.js?v=202611290216"></script>
-  <script src="js/vendor/qrcode.min.js?v=202611290216"></script>
-  <script src="js/share.js?v=202611290216"></script>
-  <script src="js/online.js?v=202611290216"></script>
-  <script src="js/app.js?v=202611290216"></script>
+  <script src="js/config.js?v=202611290256"></script>
+  <script src="js/reports.js?v=202611290256"></script>
+  <script src="js/words.js?v=202611290256"></script>
+  <script src="js/store.js?v=202611290256"></script>
+  <script src="js/sound.js?v=202611290256"></script>
+  <script src="js/engine.js?v=202611290256"></script>
+  <script src="js/ui.js?v=202611290256"></script>
+  <script src="js/local.js?v=202611290256"></script>
+  <script src="js/transport.js?v=202611290256"></script>
+  <script src="js/vendor/qrcode.min.js?v=202611290256"></script>
+  <script src="js/share.js?v=202611290256"></script>
+  <script src="js/online.js?v=202611290256"></script>
+  <script src="js/app.js?v=202611290256"></script>
 </body>
 </html>

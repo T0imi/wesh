@@ -9,6 +9,9 @@ WB.UI = (() => {
   const teamClass = (i) => (i === 1 ? "b" : "a");
   const initial = (name) => (String(name || "؟").trim()[0] || "؟");
   const toArabicDigits = (n) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
+  // ٣–١٠ ثواني، ١١ وفوق ثانية
+  const secWord = (n) => (n >= 3 && n <= 10 ? "ثواني" : "ثانية");
+  const stealLabel = (s) => { const n = WB.Engine.stealSec(s); return `${toArabicDigits(n)} ${secWord(n)}`; };
 
   let current = "home";
   let previous = "home";
@@ -46,8 +49,9 @@ WB.UI = (() => {
     $$("[data-stepper]", root).forEach((el) => {
       const key = el.dataset.stepper;
       const lim = WB.Store.LIMITS[key];
-      const val = values ? values[key] : WB.Store.settings[key];
-      const text = key === "roundTime" ? `${val} ثانية` : `${val} نقاط`;
+      // مباراة قديمة ما فيها وقت سرقة؟ نعرض الافتراضي (٢٠)
+      const val = values ? (values[key] ?? (key === "stealTime" ? WB.Engine.stealSec(null) : WB.Store.settings[key])) : WB.Store.settings[key];
+      const text = key === "roundTime" || key === "stealTime" ? `${val} ${secWord(val)}` : `${val} نقاط`;
       el.innerHTML = `
         <button type="button" data-step="${key}" data-dir="-1" aria-label="إنقاص" ${disabled || val <= lim.min ? "disabled" : ""}>−</button>
         <output>${text}</output>
@@ -100,7 +104,7 @@ WB.UI = (() => {
           <p class="who">${esc(name)}</p>
           <p class="muted">${reading ? "الكلمة عند الشارح الحين" : "على الشرح بهالدور"} <span class="dots"><i></i><i></i><i></i></span></p>
         </div>
-        <p class="hint">${v.myTeam === ti ? "جهّز نفسك، أنت من فريقه وبتخمّن!" : v.myTeam === 1 - ti ? "ركّز على الشرح وحاول تخمّن الكلمة! إذا خلص الوقت وما جابوها، عندكم ٢٠ ثانية تسرقونها." : ""}</p>
+        <p class="hint">${v.myTeam === ti ? "جهّز نفسك، أنت من فريقه وبتخمّن!" : v.myTeam === 1 - ti ? "ركّز على الشرح وحاول تخمّن الكلمة! إذا خلص الوقت وما جابوها، عندكم ${stealLabel(s)} تسرقونها." : ""}</p>
         ${v.offlineNote ? `<p class="banner">${esc(v.offlineNote)}</p>` : ""}`;
     }
     $("#turnView").innerHTML = html;
@@ -393,7 +397,7 @@ WB.UI = (() => {
     banner.hidden = !stealing;
     $(".play").classList.toggle("stealing", stealing); // نصغّر المؤقت والكرت عشان الأزرار تبان
     banner.classList.toggle("a", other === 0);
-    $("#stealText").textContent = `فريق ${s.teams[other].name}: عندكم ٢٠ ثانية تسرقونها!`;
+    $("#stealText").textContent = `فريق ${s.teams[other].name}: عندكم ${stealLabel(s)} تسرقونها!`;
     $("#stealTip").textContent = "ركّزوا على الشرح وحاولوا تخمّنون الكلمة.";
 
     $("#playExplainer").hidden = !v.word;
@@ -423,7 +427,7 @@ WB.UI = (() => {
         $("#watchTitle").textContent = `${name} على الشرح الحين`;
         $("#watchSub").textContent = v.myTeam === s.turnTeam
           ? "خمّن بصوت عالي، وقول الكلمة صح مثل ما هي بالضبط!"
-          : `ركّز على الشرح وحاول تخمّن الكلمة. إذا خلص وقت فريق ${s.teams[s.turnTeam].name}، عندكم ٢٠ ثانية تسرقونها.`;
+          : `ركّز على الشرح وحاول تخمّن الكلمة. إذا خلص وقت فريق ${s.teams[s.turnTeam].name}، عندكم ${stealLabel(s)} تسرقونها.`;
       }
     }
   }

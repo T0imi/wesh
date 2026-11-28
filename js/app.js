@@ -327,7 +327,7 @@ WB.App = (() => {
 
     // تحديث العناصر عند تغيّر أي إعداد
     Store.onChange((key) => {
-      if (key === "roundTime" || key === "target") UI.$$("[data-stepper]").forEach((el) => UI.renderSteppers(el.parentElement));
+      if (key === "roundTime" || key === "stealTime" || key === "target") UI.$$("[data-stepper]").forEach((el) => UI.renderSteppers(el.parentElement));
       if (key === "categories") UI.$$("[data-categories]").forEach((el) => {
         const disabled = el.querySelector(".chip:disabled") !== null;
         if (!disabled) UI.renderCategoryChips(el.parentElement);

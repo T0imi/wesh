@@ -47,7 +47,7 @@ WB.Online = (() => {
       hostId: me.id,
       rev: 0,
       teamNames: setup.teams.map((t) => t.name || ""),
-      settings: { roundTime: Store.settings.roundTime, target: Store.settings.target, categories: Store.settings.categories.slice() }
+      settings: { roundTime: Store.settings.roundTime, stealTime: Store.settings.stealTime, target: Store.settings.target, categories: Store.settings.categories.slice() }
     };
   }
 
@@ -447,11 +447,13 @@ WB.Online = (() => {
     if (isHost()) {
       panel.innerHTML = `
         <div class="panel-row"><label>وقت الجولة</label><div class="stepper" data-stepper="roundTime"></div></div>
+        <div class="panel-row"><label>وقت السرقة</label><div class="stepper" data-stepper="stealTime"></div></div>
         <div class="panel-row"><label>نقاط الفوز</label><div class="stepper" data-stepper="target"></div></div>`;
       UI.renderSteppers(panel);
     } else {
       panel.innerHTML = `
         <div class="panel-row"><span>وقت الجولة</span><b>${s.roundTime} ثانية</b></div>
+        <div class="panel-row"><span>وقت السرقة</span><b>${WB.Engine.stealSec(st)} ${WB.Engine.stealSec(st) <= 10 ? "ثواني" : "ثانية"}</b></div>
         <div class="panel-row"><span>نقاط الفوز</span><b>${s.target} نقاط</b></div>`;
     }
     UI.$("#lobbyStart").hidden = !isHost();
@@ -699,7 +701,7 @@ WB.Online = (() => {
     rematch() { act({ act: "rematch" }); },
 
     applySetting(key) {
-      if (!isHost() || !st || !["roundTime", "target", "categories"].includes(key)) return;
+      if (!isHost() || !st || !["roundTime", "stealTime", "target", "categories"].includes(key)) return;
       st.settings[key] = key === "categories" ? Store.settings.categories.slice() : Store.settings[key];
       if (key === "target") Engine.checkWin(st);
       commit();

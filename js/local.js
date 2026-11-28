@@ -317,6 +317,7 @@ WB.Local = (() => {
     applySetting(key) {
       if (!s) return;
       if (key === "roundTime") s.settings.roundTime = Store.settings.roundTime;
+      if (key === "stealTime") s.settings.stealTime = Store.settings.stealTime;
       if (key === "target") { s.settings.target = Store.settings.target; Engine.checkWin(s); }
       if (key === "categories") s.settings.categories = Store.settings.categories.slice();
       save();

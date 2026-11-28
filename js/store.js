@@ -12,6 +12,7 @@ WB.Store = (() => {
     ticks: true,
     vibrate: true,
     roundTime: 60,
+    stealTime: 20,
     target: 10,
     categories: WB.CATEGORIES.map((c) => c.id)
   };
@@ -25,6 +26,7 @@ WB.Store = (() => {
 
   const LIMITS = {
     roundTime: { min: 20, max: 180, step: 10 },
+    stealTime: { min: 5, max: 30, step: 5 },
     target: { min: 3, max: 30, step: 1 }
   };
 

@@ -18,7 +18,7 @@ WB.Engine = (() => {
   function create(teams, settings) {
     return {
       teams: teams.map((t) => ({ name: t.name, players: t.players.slice(), score: 0, done: [], last: null })),
-      settings: { roundTime: settings.roundTime, target: settings.target, categories: settings.categories.slice() },
+      settings: { roundTime: settings.roundTime, stealTime: settings.stealTime, target: settings.target, categories: settings.categories.slice() },
       turnTeam: Math.random() < 0.5 ? 0 : 1,
       explainerId: null,
       round: 0,
@@ -75,14 +75,16 @@ WB.Engine = (() => {
     return null;
   }
 
-  // بعد ما يخلص وقت الشرح (أو ما جابوها): الفريق الثاني عنده ٢٠ ثانية يسرق الكلمة
+  // بعد ما يخلص وقت الشرح (أو ما جابوها): الفريق الثاني عنده وقت سرقة (٥–٣٠ ثانية، الافتراضي ٢٠) يسرق الكلمة
   const STEAL_MS = 20000;
+  const stealSec = (s) => (s && s.settings && s.settings.stealTime) || STEAL_MS / 1000;
 
   function startSteal(s, now = Date.now()) {
+    const ms = stealSec(s) * 1000;
     s.phase = "steal";
     s.timeUp = false;
-    s.timerTotal = STEAL_MS;
-    s.endsAt = now + STEAL_MS;
+    s.timerTotal = ms;
+    s.endsAt = now + ms;
   }
 
   /** الشارح يحدد النقطة لمين.
@@ -133,5 +135,5 @@ WB.Engine = (() => {
     beginTurn(s);
   }
 
-  return { uid, shuffle, create, beginTurn, startTimer, startSteal, explainer, record, next, checkWin, rematch, STEAL_MS };
+  return { uid, shuffle, create, beginTurn, startTimer, startSteal, explainer, record, next, checkWin, rematch, STEAL_MS, stealSec };
 })();
