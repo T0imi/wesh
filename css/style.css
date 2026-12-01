@@ -662,7 +662,8 @@ input[type="range"] { width: 46%; accent-color: var(--violet); }
 /* ===== المؤقت ===== */
 .play { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
 .timer { position: relative; width: min(220px, 58vw); aspect-ratio: 1; margin: 0 auto; }
-.timer-ring { width: 100%; height: 100%; transform: rotate(-90deg) scaleY(-1); }
+/* overflow: visible عشان توهج الدائرة ما ينقص عند حدود المربع ويبان كأنه ظل مربع */
+.timer-ring { width: 100%; height: 100%; transform: rotate(-90deg) scaleY(-1); overflow: visible; }
 .ring-bg { fill: none; stroke: var(--surface-2); stroke-width: 8; }
 .ring-fg {
   fill: none; stroke: var(--mint); stroke-width: 8; stroke-linecap: round;
