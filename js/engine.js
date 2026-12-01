@@ -27,7 +27,8 @@ WB.Engine = (() => {
       timeUp: false,
       lastResult: null,
       winner: null,
-      usedWords: []
+      usedWords: [],
+      stats: {} // لوحة النقاط: لكل لاعب {guess: كم كلمة خمّنها, explain: كم كلمة شرحها وجابها فريقه}
     };
   }
 
@@ -104,6 +105,14 @@ WB.Engine = (() => {
       explainerName: ex ? ex.name : "",
       explainerId: s.explainerId
     };
+    // نقطة «شرح» للشارح إذا جابها فريقه، ونقطة «تخمين» للي جابها (الشارح يختاره بعدين)
+    if (winnerTeam !== null && winnerTeam === s.turnTeam) bump(s, s.explainerId, "explain");
+    s.lastResult.credit = winnerTeam !== null ? "pending" : null;
+    if (s.lastResult.credit === "pending") {
+      // لاعب واحد بس ممكن يكون جابها؟ نحسبها له على طول بدون سؤال
+      const c = creditCandidates(s);
+      if (c.length <= 1) credit(s, c.length ? c[0].id : null);
+    }
     if (word && word.id && !s.usedWords.includes(word.id)) s.usedWords.push(word.id);
     s.endsAt = null;
     if (winnerTeam !== null && s.teams[winnerTeam].score >= s.settings.target) {
@@ -112,6 +121,46 @@ WB.Engine = (() => {
     } else {
       s.phase = "result";
     }
+  }
+
+  function bump(s, id, key) {
+    if (!id) return;
+    s.stats = s.stats || {};
+    const st = s.stats[id] || (s.stats[id] = { guess: 0, explain: 0 });
+    st[key] += 1;
+  }
+
+  /** مين ممكن يكون جاب الكلمة: لاعبين الفريق اللي أخذ النقطة، ما عدا الشارح */
+  function creditCandidates(s) {
+    const r = s.lastResult;
+    if (!r || (r.to !== 0 && r.to !== 1)) return [];
+    return s.teams[r.to].players.filter((p) => p.id !== r.explainerId);
+  }
+
+  /** الشارح يختار مين جاب الكلمة. id = null يعني «ما أدري» (النقطة للفريق بس). */
+  function credit(s, id) {
+    const r = s.lastResult;
+    if (!r || r.credit !== "pending") return false;
+    if (id !== null && !creditCandidates(s).some((p) => p.id === id)) return false;
+    r.credit = "done";
+    r.guesserId = id;
+    if (id !== null) bump(s, id, "guess");
+    return true;
+  }
+
+  /** ننتظر الشارح يختار مين جابها؟ */
+  const creditPending = (s) => !!(s && s.lastResult && s.lastResult.credit === "pending");
+
+  /** ترتيب اللاعبين في لوحة النقاط. by: total | guess | explain */
+  function leaderboard(s, by = "total") {
+    const stats = s.stats || {};
+    const rows = [];
+    s.teams.forEach((t, ti) => t.players.forEach((p) => {
+      const st = stats[p.id] || { guess: 0, explain: 0 };
+      rows.push({ id: p.id, name: p.name, team: ti, guess: st.guess, explain: st.explain, total: st.guess + st.explain });
+    }));
+    const key = by === "guess" || by === "explain" ? by : "total";
+    return rows.sort((a, b) => b[key] - a[key] || b.total - a.total || b.guess - a.guess || a.name.localeCompare(b.name, "ar"));
   }
 
   function next(s) {
@@ -128,6 +177,7 @@ WB.Engine = (() => {
 
   function rematch(s) {
     s.teams.forEach((t) => { t.score = 0; t.done = []; t.last = null; });
+    s.stats = {};
     s.winner = null;
     s.lastResult = null;
     s.round = 0;
@@ -135,5 +185,6 @@ WB.Engine = (() => {
     beginTurn(s);
   }
 
-  return { uid, shuffle, create, beginTurn, startTimer, startSteal, explainer, record, next, checkWin, rematch, STEAL_MS, stealSec };
+  return { uid, shuffle, create, beginTurn, startTimer, startSteal, explainer, record, next, checkWin, rematch, STEAL_MS, stealSec,
+    credit, creditCandidates, creditPending, leaderboard };
 })();

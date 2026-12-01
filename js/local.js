@@ -48,12 +48,12 @@ WB.Local = (() => {
         break;
       case "result":
         UI.Timer.stop();
-        UI.renderResult({ state: s, canNext: true });
+        UI.renderResult({ state: s, canNext: true, canCredit: true });
         UI.show("result");
         break;
       case "win":
         UI.Timer.stop();
-        UI.renderWin({ state: s, canAct: true });
+        UI.renderWin({ state: s, canAct: true, canCredit: true });
         UI.show("win");
         break;
     }
@@ -297,8 +297,15 @@ WB.Local = (() => {
       finish(who === "other" ? 1 - s.turnTeam : null);
     },
 
+    /** الشارح يختار مين جاب الكلمة (id = null: ما أدري) */
+    credit(id) {
+      if (!s || !Engine.credit(s, id)) return;
+      save();
+      render();
+    },
+
     next() {
-      if (!s || s.phase !== "result") return;
+      if (!s || s.phase !== "result" || Engine.creditPending(s)) return;
       Engine.next(s);
       save();
       render();

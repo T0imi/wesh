@@ -29,6 +29,13 @@ WB.Online = (() => {
   let timeUpShown = false;
 
   const isHost = () => !!(me && me.host);
+  /** أقدر أختار مين جاب الكلمة؟ الشارح، أو المضيف إذا الشارح انقطع */
+  const canCredit = () => {
+    if (!st || !me || !Engine.creditPending(st)) return false;
+    if (st.lastResult.explainerId === me.id) return true;
+    const ex = Engine.explainer(st);
+    return isHost() && (!ex || !!ex.away || !!ex.off);
+  };
   const connected = () => !!tx;
   const hostKey = () => `wb.host.${code}`;
   const saveRoom = () => sSet(ROOM_KEY, { code, name: me.name, team: me.team, host: me.host });
@@ -126,8 +133,16 @@ WB.Online = (() => {
           commit();
         }
         break;
+      case "credit": {
+        // الشارح يختار مين جابها. المضيف يقدر بداله إذا الشارح انقطع
+        const r = s.lastResult;
+        const ex = Engine.explainer(s);
+        const allowed = r && (r.explainerId === from || (from === me.id && (!ex || ex.away || ex.off)));
+        if ((s.phase === "result" || s.phase === "win") && allowed && Engine.credit(s, a.id === null ? null : String(a.id))) commit();
+        break;
+      }
       case "next":
-        if (s.phase === "result" && (from === me.id || (s.lastResult && s.lastResult.explainerId === from))) { Engine.next(s); commit(); }
+        if (s.phase === "result" && !Engine.creditPending(s) && (from === me.id || (s.lastResult && s.lastResult.explainerId === from))) { Engine.next(s); commit(); }
         break;
       case "rematch":
         if (from === me.id && s.phase === "win") { Engine.rematch(s); s.gameId = Engine.uid(); commit(); }
@@ -321,6 +336,7 @@ WB.Online = (() => {
     if (UI.current() === "settings") return;
     const key = JSON.stringify([
       st.gameId, st.phase, st.round, st.explainerId, st.winner, st.settings.target,
+      st.lastResult ? [st.lastResult.credit, st.lastResult.guesserId] : null,
       st.teams.map((t) => [t.name, t.score, t.players.map((p) => `${p.id}${p.off ? 0 : p.away ? 2 : 1}${p.name}`)])
     ]);
     if (key === lastKey) return;
@@ -364,13 +380,13 @@ WB.Online = (() => {
       case "result": {
         const canNext = isHost() || (st.lastResult && st.lastResult.explainerId === me.id);
         UI.Timer.stop();
-        UI.renderResult({ state: st, canNext, waitText: "بانتظار الشارح أو المضيف يكمّل" });
+        UI.renderResult({ state: st, canNext, canCredit: canCredit(), waitText: "بانتظار الشارح أو المضيف يكمّل" });
         UI.show("result");
         break;
       }
       case "win":
         UI.Timer.stop();
-        UI.renderWin({ state: st, canAct: isHost() });
+        UI.renderWin({ state: st, canAct: isHost(), canCredit: canCredit() });
         UI.show("win");
         break;
     }
@@ -696,6 +712,12 @@ WB.Online = (() => {
     award(who) {
       if (!st || st.phase !== "steal" || st.explainerId !== me.id) return;
       act({ act: "award", who, word: myWord() });
+    },
+    /** الشارح يختار مين جاب الكلمة (id = null: ما أدري) */
+    credit(id) {
+      if (!st || !canCredit()) return;
+      UI.$$("[data-credit]").forEach((b) => (b.disabled = true));
+      act({ act: "credit", id });
     },
     next() { act({ act: "next" }); },
     rematch() { act({ act: "rematch" }); },

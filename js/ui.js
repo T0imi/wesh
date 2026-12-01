@@ -469,12 +469,17 @@ WB.UI = (() => {
         ${r.word ? `<p class="was">الكلمة كانت: <b>${esc(r.word)}</b></p>` : ""}
       </div>
       ${scoreboardHTML(s, to)}
+      ${WB.Engine.creditPending(s)
+        ? creditPickHTML(s, v.canCredit)
+        : `${creditDoneHTML(s)}
       <p class="next-up">الدور الجاي لفريق <b>${esc(nextTeam.name)}</b></p>
       ${v.canNext
         ? `<button class="btn btn-primary btn-xl" data-action="next">الدور الجاي</button>`
-        : `<p class="muted center">${esc(v.waitText || "")} <span class="dots"><i></i><i></i><i></i></span></p>`}`;
-    // العدّاد يرتفع قدام اللاعبين
-    if (scored) {
+        : `<p class="muted center">${esc(v.waitText || "")} <span class="dots"><i></i><i></i><i></i></span></p>`}`}`;
+    // العدّاد يرتفع قدام اللاعبين (مرة وحدة، مو كل ما تنرسم الشاشة)
+    const bumpKey = `${s.gameId || ""}:${s.round}:${s.teams[0].score}:${s.teams[1].score}`;
+    if (scored && bumpKey !== resultBumpKey) {
+      resultBumpKey = bumpKey;
       const num = $(`#resultView .score-card.${teamClass(to)} .sc-num`);
       if (num) {
         num.textContent = s.teams[to].score - 1;
@@ -487,16 +492,112 @@ WB.UI = (() => {
   function renderWin(v) {
     const s = v.state;
     const w = s.winner;
+    const pending = WB.Engine.creditPending(s);
+    boardState = pending ? null : s;
     $("#winView").innerHTML = `
       <div class="trophy ${teamClass(w)}">${icon("crown")}</div>
       <p class="muted">انتهت المباراة</p>
       <h1>فريق ${esc(s.teams[w].name)} فاز!</h1>
       ${scoreboardHTML(s)}
+      ${pending ? creditPickHTML(s, v.canCredit, true) : boardHTML(s)}
       <div class="actions">
         ${v.canAct ? `<button class="btn btn-primary btn-xl" data-action="rematch">مباراة ثانية بنفس الفرق</button>` : `<p class="muted center">المضيف يقدر يبدأ مباراة ثانية</p>`}
         <button class="btn btn-ghost" data-action="quit-now">${icon("home")}القائمة الرئيسية</button>
       </div>`;
-    confetti(w);
+    // الاحتفال مرة وحدة لكل فوز، حتى لو انرسمت الشاشة من جديد (بعد اختيار مين جابها مثلاً)
+    const key = `${s.gameId || ""}:${s.round}:${w}`;
+    if (key !== confettiKey) { confettiKey = key; confetti(w); }
+  }
+
+  /* ===== مين جاب الكلمة؟ ولوحة النقاط ===== */
+  let confettiKey = "";
+  let resultBumpKey = "";
+  let boardSort = "total";
+  let boardState = null;
+
+  const playerName = (s, id) => {
+    for (const t of s.teams) { const p = t.players.find((x) => x.id === id); if (p) return p.name; }
+    return "";
+  };
+
+  /** قائمة أسماء الفريق اللي أخذ النقطة، والشارح يختار مين جابها */
+  function creditPickHTML(s, canCredit, last = false) {
+    const r = s.lastResult;
+    const team = s.teams[r.to];
+    const verb = r.stolen ? "سرقها" : "جابها";
+    if (!canCredit) {
+      // «الشارح» بدل الاسم عشان الفعل يركب صح للولد والبنت
+      return `<p class="muted center credit-wait">بانتظار الشارح${r.explainerName ? ` (${esc(r.explainerName)})` : ""} يختار مين اللي ${verb} <span class="dots"><i></i><i></i><i></i></span></p>`;
+    }
+    const list = WB.Engine.creditCandidates(s);
+    return `
+      <div class="credit-pick ${teamClass(r.to)}">
+        <p class="credit-q">${last ? "قبل لوحة النقاط: " : ""}مين اللي ${verb}؟</p>
+        <p class="credit-sub">${r.stolen ? `من فريق ${esc(team.name)}` : "من فريقك"}، وتنحسب له نقطة تخمين</p>
+        <div class="credit-list">${list.map((p, i) => `
+          <button type="button" class="credit-btn" data-credit="${esc(p.id)}" style="--i:${i}">
+            <span class="cb-av">${esc(initial(p.name))}</span>
+            <span class="cb-name">${esc(p.name)}</span>
+          </button>`).join("")}
+        </div>
+        <button type="button" class="credit-skip" data-credit="none">ما أدري، صاحوا مع بعض</button>
+      </div>`;
+  }
+
+  /** بعد الاختيار: مين أخذ نقطة تخمين ونقطة شرح */
+  function creditDoneHTML(s) {
+    const r = s.lastResult;
+    if (!r || r.credit !== "done") return "";
+    const chips = [];
+    if (r.guesserId) chips.push(`<span class="credit-chip guess ${teamClass(r.to)}">+١ تخمين · ${esc(playerName(s, r.guesserId))}</span>`);
+    if (r.got && r.explainerName) chips.push(`<span class="credit-chip explain ${teamClass(r.team)}">+١ شرح · ${esc(r.explainerName)}</span>`);
+    return chips.length ? `<div class="credit-chips">${chips.join("")}</div>` : "";
+  }
+
+  const SORTS = [
+    { id: "total", label: "المجموع", top: "نجم المباراة" },
+    { id: "guess", label: "التخمين", top: "أفضل مخمّن" },
+    { id: "explain", label: "الشرح", top: "أفضل شارح" }
+  ];
+
+  /** لوحة النقاط: ترتيب اللاعبين، وتتبدّل بين المجموع والتخمين والشرح */
+  function boardHTML(s) {
+    const sort = SORTS.find((x) => x.id === boardSort) || SORTS[0];
+    const rows = WB.Engine.leaderboard(s, sort.id);
+    const val = (p) => p[sort.id];
+    const top = rows.length ? val(rows[0]) : 0;
+    return `
+      <section class="board" aria-label="لوحة النقاط">
+        <div class="board-head">
+          <h2>لوحة النقاط</h2>
+          <div class="seg" role="tablist" aria-label="ترتيب اللوحة">${SORTS.map((x) => `
+            <button type="button" role="tab" data-board-sort="${x.id}" aria-selected="${x.id === sort.id}">${x.label}</button>`).join("")}
+          </div>
+        </div>
+        <ol class="board-list">${rows.map((p, i) => {
+          const best = top > 0 && val(p) === top;
+          return `
+          <li class="board-row ${teamClass(p.team)} ${best ? "best" : ""}" style="--i:${i}">
+            <span class="br-rank">${best ? icon("crown") : toArabicDigits(i + 1)}</span>
+            <span class="br-av">${esc(initial(p.name))}</span>
+            <span class="br-main">
+              <span class="br-name">${esc(p.name)}${best ? `<em>${sort.top}</em>` : ""}</span>
+              <span class="br-meta"><b>${toArabicDigits(p.guess)}</b> تخمين · <b>${toArabicDigits(p.explain)}</b> شرح</span>
+              <span class="br-bar"><i style="width:${top ? Math.round((val(p) / top) * 100) : 0}%"></i></span>
+            </span>
+            <span class="br-total">${toArabicDigits(val(p))}</span>
+          </li>`;
+        }).join("")}
+        </ol>
+        <p class="board-legend">التخمين: الكلمات اللي جابها اللاعب. الشرح: الكلمات اللي شرحها وجابها فريقه.</p>
+      </section>`;
+  }
+
+  function sortBoard(by) {
+    if (!boardState || !SORTS.some((x) => x.id === by) || by === boardSort) return;
+    boardSort = by;
+    const el = $("#winView .board");
+    if (el) el.outerHTML = boardHTML(boardState);
   }
 
   function confetti(team) {
@@ -551,7 +652,7 @@ WB.UI = (() => {
     $, $$, esc, icon, teamClass,
     show, current: () => current, previous: () => previous,
     updateBar, renderSteppers, renderCategoryChips, syncSettingsScreen,
-    renderTurn, renderReveal, renderPlay, renderResult, renderWin, scoreboardHTML,
+    renderTurn, renderReveal, renderPlay, renderResult, renderWin, scoreboardHTML, sortBoard,
     Timer, confirm, notify, toast, sparks, setSkip, setReport, openReport, swapWord, stealOver,
     reportsLeft: () => reportState.left
   };

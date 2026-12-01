@@ -271,6 +271,22 @@ WB.App = (() => {
         }
         return;
       }
+      // مين جاب الكلمة؟ (زر لاعب أو «ما أدري»)
+      const pick = e.target.closest("[data-credit]");
+      if (pick && !pick.disabled) {
+        Sound.play("tap");
+        Sound.vibrate(30);
+        const id = pick.dataset.credit;
+        ctrl && ctrl.credit && ctrl.credit(id === "none" ? null : id);
+        return;
+      }
+      // ترتيب لوحة النقاط (المجموع / التخمين / الشرح)
+      const sort = e.target.closest("[data-board-sort]");
+      if (sort) {
+        Sound.play("tap");
+        UI.sortBoard(sort.dataset.boardSort);
+        return;
+      }
       // أزرار الزيادة والنقص
       const step = e.target.closest("[data-step]");
       if (step && !step.disabled) {

@@ -738,6 +738,100 @@ input[type="range"] { width: 46%; accent-color: var(--violet); }
 }
 @keyframes fall { to { transform: translateY(110vh) rotate(720deg); opacity: 0.6; } }
 
+/* ===== مين جاب الكلمة؟ ===== */
+.credit-pick {
+  --tc: var(--team-a);
+  width: 100%; display: grid; gap: 12px; padding: 18px 16px; text-align: center;
+  background: color-mix(in srgb, var(--tc) 7%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--tc) 30%, transparent); border-radius: var(--r-lg);
+  animation: pop 0.35s var(--ease);
+}
+.credit-pick.b { --tc: var(--team-b); }
+.credit-q { font-family: var(--font-display); font-size: 1.3rem; font-weight: 700; }
+.credit-sub { color: var(--muted); font-size: 0.92rem; margin-top: -6px; }
+.credit-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+.credit-btn {
+  display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 8px 12px;
+  background: var(--bg-2); border: 1px solid var(--line-2); border-radius: var(--r);
+  color: var(--text); font: inherit; font-weight: 600; text-align: start; cursor: pointer;
+  transition: transform 0.15s var(--ease), border-color 0.2s, background 0.2s;
+  animation: cardIn 0.4s var(--ease) both; animation-delay: calc(var(--i) * 50ms);
+}
+.credit-btn:hover { border-color: color-mix(in srgb, var(--tc) 60%, transparent); background: color-mix(in srgb, var(--tc) 12%, var(--bg-2)); }
+.credit-btn:active { transform: scale(0.96); }
+.credit-btn:focus-visible, .credit-skip:focus-visible, .seg button:focus-visible { outline: 2px solid var(--tc, var(--violet)); outline-offset: 2px; }
+.credit-btn:disabled { opacity: 0.5; cursor: default; }
+.cb-av {
+  flex: none; width: 34px; height: 34px; border-radius: 12px; display: grid; place-items: center;
+  font-family: var(--font-display); font-weight: 700; color: var(--tc);
+  background: color-mix(in srgb, var(--tc) 18%, var(--surface));
+}
+.cb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.credit-skip {
+  justify-self: center; padding: 8px 14px; border-radius: 99px; font: inherit; font-size: 0.9rem;
+  color: var(--muted); background: transparent; border: 1px dashed var(--line-2); cursor: pointer;
+}
+.credit-skip:hover { color: var(--text); border-color: var(--muted); }
+.credit-wait { padding: 8px 0; }
+.credit-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.credit-chip {
+  --tc: var(--team-a);
+  padding: 6px 12px; border-radius: 99px; font-size: 0.88rem; font-weight: 600;
+  color: var(--tc); background: color-mix(in srgb, var(--tc) 14%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--tc) 35%, transparent); animation: pop 0.35s var(--ease);
+}
+.credit-chip.b { --tc: var(--team-b); }
+
+/* ===== لوحة النقاط ===== */
+.board {
+  width: 100%; display: grid; gap: 12px; padding: 16px; text-align: start;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+}
+.board-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.board-head h2 { font-size: 1.15rem; }
+.seg { display: flex; gap: 2px; padding: 3px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 99px; }
+.seg button {
+  padding: 6px 12px; border: 0; border-radius: 99px; background: transparent; color: var(--muted);
+  font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: background 0.2s, color 0.2s;
+}
+.seg button[aria-selected="true"] { background: var(--surface-3); color: var(--text); }
+.board-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.board-row {
+  --tc: var(--team-a);
+  display: grid; grid-template-columns: 26px 38px 1fr auto; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: var(--r); background: var(--bg-2); border: 1px solid var(--line);
+  animation: cardIn 0.45s var(--ease) both; animation-delay: calc(var(--i) * 60ms);
+}
+.board-row.b { --tc: var(--team-b); }
+.board-row.best {
+  border-color: color-mix(in srgb, var(--warn) 45%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--warn) 10%, var(--bg-2)), var(--bg-2));
+}
+.br-rank { display: grid; place-items: center; color: var(--muted); font-family: var(--font-display); font-weight: 700; }
+.br-rank svg { width: 22px; height: 22px; color: var(--warn); }
+.br-av {
+  width: 38px; height: 38px; border-radius: 13px; display: grid; place-items: center;
+  font-family: var(--font-display); font-weight: 700; color: var(--tc);
+  background: color-mix(in srgb, var(--tc) 16%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--tc) 30%, transparent);
+}
+.br-main { min-width: 0; display: grid; gap: 4px; }
+.br-name { display: flex; align-items: center; gap: 6px; font-weight: 600; min-width: 0; }
+.br-name em {
+  flex: none; font-style: normal; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 99px;
+  color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent);
+}
+.br-meta { color: var(--muted); font-size: 0.8rem; }
+.br-meta b { color: var(--text); font-weight: 600; }
+.br-bar { height: 5px; border-radius: 5px; background: var(--surface-2); overflow: hidden; }
+.br-bar i { display: block; height: 100%; border-radius: 5px; background: var(--tc); transform-origin: right; animation: grow 0.8s var(--ease) both; animation-delay: calc(var(--i) * 60ms + 150ms); }
+@keyframes grow { from { transform: scaleX(0); } }
+.br-total { font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; color: var(--tc); min-width: 1.6ch; text-align: center; }
+.board-legend { color: var(--muted-2); font-size: 0.78rem; line-height: 1.6; }
+@media (prefers-reduced-motion: reduce) {
+  .credit-btn, .board-row, .br-bar i, .credit-pick, .credit-chip { animation: none; }
+}
+
 /* ===== نافذة وتنبيه ===== */
 .modal { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; background: rgba(5,6,10,0.7); backdrop-filter: blur(6px); animation: fade 0.2s; }
 @keyframes fade { from { opacity: 0; } }
