@@ -50,11 +50,12 @@ E.startSteal(s);
 E.record(s, null, { id: "w3" });
 ok(s.lastResult.credit === null && !E.creditPending(s), "ما أحد جابها: بدون اختيار");
 
-// فريق فيه لاعبين بس: تنحسب على طول
+// فريق فيه لاعبين بس: القائمة تطلع بعد (فيها الزميل و«ما أدري»)
 const s2 = game(2);
 E.startTimer(s2);
 E.record(s2, 0, { id: "q" });
-ok(!E.creditPending(s2) && !!s2.lastResult.guesserId, "لاعب واحد ممكن: تنحسب له بدون سؤال");
+ok(E.creditPending(s2) && E.creditCandidates(s2).length === 1, "فريق بلاعبين: القائمة تطلع وفيها الزميل");
+ok(E.credit(s2, E.creditCandidates(s2)[0].id) && !!s2.lastResult.guesserId, "فريق بلاعبين: الاختيار يشتغل");
 
 // الترتيب
 const lb = E.leaderboard(s);

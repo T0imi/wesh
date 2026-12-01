@@ -107,12 +107,9 @@ WB.Engine = (() => {
     };
     // نقطة «شرح» للشارح إذا جابها فريقه، ونقطة «تخمين» للي جابها (الشارح يختاره بعدين)
     if (winnerTeam !== null && winnerTeam === s.turnTeam) bump(s, s.explainerId, "explain");
+    // الشارح يختار دايم (حتى لو فيه اسم واحد بس)، إلا إذا ما فيه أحد يختاره أصلاً
     s.lastResult.credit = winnerTeam !== null ? "pending" : null;
-    if (s.lastResult.credit === "pending") {
-      // لاعب واحد بس ممكن يكون جابها؟ نحسبها له على طول بدون سؤال
-      const c = creditCandidates(s);
-      if (c.length <= 1) credit(s, c.length ? c[0].id : null);
-    }
+    if (s.lastResult.credit === "pending" && !creditCandidates(s).length) credit(s, null);
     if (word && word.id && !s.usedWords.includes(word.id)) s.usedWords.push(word.id);
     s.endsAt = null;
     if (winnerTeam !== null && s.teams[winnerTeam].score >= s.settings.target) {
