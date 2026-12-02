@@ -29,13 +29,9 @@ WB.Online = (() => {
   let timeUpShown = false;
 
   const isHost = () => !!(me && me.host);
-  /** أقدر أختار مين جاب الكلمة؟ الشارح، أو المضيف إذا الشارح انقطع */
-  const canCredit = () => {
-    if (!st || !me || !Engine.creditPending(st)) return false;
-    if (st.lastResult.explainerId === me.id) return true;
-    const ex = Engine.explainer(st);
-    return isHost() && (!ex || !!ex.away || !!ex.off);
-  };
+  /** أقدر أختار مين جاب الكلمة؟ الشارح بس.
+      (إذا طلع الشارح نهائياً، المضيف يكمّلها تلقائياً بـ«ما أدري» في hostTick) */
+  const canCredit = () => !!(st && me && Engine.creditPending(st) && st.lastResult.explainerId === me.id);
   const connected = () => !!tx;
   const hostKey = () => `wb.host.${code}`;
   const saveRoom = () => sSet(ROOM_KEY, { code, name: me.name, team: me.team, host: me.host });
@@ -93,6 +89,11 @@ WB.Online = (() => {
     // الوقت خلص ومحد بلّغ (مثلاً جوال الشارح بالخلفية): نبدأ السرقة
     if (s.phase === "play" && s.endsAt && now > s.endsAt + 1500) { Engine.startSteal(s, now); commit(); return; }
     const ex = Engine.explainer(s);
+    // الشارح طلع نهائياً (خلصت مهلته) وهو ما اختار مين جابها: النقطة تبقى للفريق،
+    // وما تنحسب لأحد في لوحة النقاط، واللعبة تكمل بدون ما توقف
+    if ((s.phase === "result" || s.phase === "win") && Engine.creditPending(s) && (!ex || ex.off)) {
+      Engine.credit(s, null); commit(); return;
+    }
     const live = ["turn", "reveal", "play", "steal"].includes(s.phase);
     // ما كان فيه أحد متصل من الفريق، ورجع واحد منهم: نختار شارح ونكمل
     if (s.phase === "turn" && !ex && s.teams[s.turnTeam].players.some((p) => !p.off)) { Engine.beginTurn(s); commit(); return; }
@@ -134,11 +135,9 @@ WB.Online = (() => {
         }
         break;
       case "credit": {
-        // الشارح يختار مين جابها. المضيف يقدر بداله إذا الشارح انقطع
+        // الشارح بس يختار مين جابها
         const r = s.lastResult;
-        const ex = Engine.explainer(s);
-        const allowed = r && (r.explainerId === from || (from === me.id && (!ex || ex.away || ex.off)));
-        if ((s.phase === "result" || s.phase === "win") && allowed && Engine.credit(s, a.id === null ? null : String(a.id))) commit();
+        if ((s.phase === "result" || s.phase === "win") && r && r.explainerId === from && Engine.credit(s, a.id === null ? null : String(a.id))) commit();
         break;
       }
       case "next":
@@ -478,7 +477,7 @@ WB.Online = (() => {
 
   /* ================= الاتصال ================= */
   async function connect() {
-    tx = await Transport.connect(code, { ...me }, { onMessage, onPresence });
+    tx = await Transport.connect(code, { ...me }, { onMessage, onPresence, onRejoin: () => resync() });
     clearInterval(healTimer);
     // المضيف يعيد بث الحالة دورياً لتعويض أي رسالة ضايعة
     healTimer = setInterval(() => { if (isHost()) broadcast(); }, 4000);
@@ -587,11 +586,15 @@ WB.Online = (() => {
 
   // لما يرجع الجوال من القفل أو من تطبيق ثاني: نعلن وجودنا من جديد ونطلب آخر حالة،
   // عشان يرجع للغرفة على طول بدل ما ينتظر السيرفر يكتشف رجوعه
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden || !tx || !me) return;
+  // (إذا كان الاتصال مات وهو مقفول، طبقة الاتصال تفتح واحد جديد وتنادي resync بعده)
+  function resync() {
+    if (!tx || !me) return;
     try { tx.track(me); } catch { /* تجاهل */ }
     if (isHost()) broadcast();
     else tx.send({ type: "hello", from: me.id });
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) resync();
   });
 
   /* ================= الأوامر ================= */
@@ -741,6 +744,9 @@ WB.Online = (() => {
       players: st && st.teams ? st.teams.map((t) => t.players.map((p) => ({ name: p.name, off: !!p.off }))) : null,
       offlineSince
     }),
+    /** للتشخيص: يجرّب «رجوع الجوال من القفل» (يفتح اتصال جديد ويطلب آخر حالة) */
+    _wake: () => tx && tx.wake && tx.wake(),
+    _rev: () => st && st.rev,
     render() { lastKey = ""; render(); },
 
     quit() {

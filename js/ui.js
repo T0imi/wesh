@@ -27,6 +27,11 @@ WB.UI = (() => {
     $$(".screen").forEach((s) => s.classList.toggle("active", s.dataset.screen === name));
     document.body.classList.toggle("wide", WIDE_SCREENS.includes(name));
     $("#gamebar").hidden = !GAME_SCREENS.includes(name);
+    // الشاشة ما تطفي أثناء المباراة، ولا في غرفة الانتظار (عشان ما ينقطع أحد).
+    // الإعدادات وسط المباراة ما تغيّر شي
+    if (WB.Awake && name !== "settings") {
+      WB.Awake.set(GAME_SCREENS.includes(name) || (name === "online" && !!(WB.Online && WB.Online.connected())));
+    }
     // نطلع لأول الصفحة بس لما ننتقل لشاشة ثانية، مو لما تنعاد نفس الشاشة
     // (مثلاً المضيف يعدّل الوقت في غرفة الانتظار)
     if (changed) window.scrollTo({ top: 0 });

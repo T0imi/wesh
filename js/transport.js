@@ -28,8 +28,11 @@ WB.Transport = (() => {
   async function supabaseConnect(code, meta, h) {
     await loadLib();
     client = client || window.supabase.createClient(WB.CONFIG.SUPABASE_URL, WB.CONFIG.SUPABASE_ANON_KEY, {
-      realtime: { params: { eventsPerSecond: 20 } }
+      // نبض كل ١٠ ثواني (بدل ٢٥): الاتصال الميت ينكشف أسرع
+      realtime: { params: { eventsPerSecond: 20 }, heartbeatIntervalMs: 10000 }
     });
+    let current = { ...meta };
+    let closed = false;
     const ch = client.channel(`wordbattle-${code}`, {
       config: { broadcast: { self: false }, presence: { key: meta.id } }
     });
@@ -38,7 +41,7 @@ WB.Transport = (() => {
       const st = ch.presenceState();
       h.onPresence(Object.values(st).map((arr) => arr[arr.length - 1]).filter(Boolean));
     });
-    let current = { ...meta };
+    let first = true;
     await new Promise((resolve, reject) => {
       let settled = false;
       const timer = setTimeout(() => { if (!settled) { settled = true; reject(new Error("انتهت مهلة الاتصال بالخادم.")); } }, 10000);
@@ -46,19 +49,45 @@ WB.Transport = (() => {
         if (status === "SUBSCRIBED") {
           await ch.track(current);
           if (!settled) { settled = true; clearTimeout(timer); resolve(); }
+          // رجعنا للقناة بعد انقطاع (المكتبة تعيد الاتصال بنفسها): نطلب آخر حالة على طول
+          if (!first && !closed && h.onRejoin) h.onRejoin();
+          first = false;
         } else if ((status === "CHANNEL_ERROR" || status === "TIMED_OUT") && !settled) {
           settled = true; clearTimeout(timer);
           reject(new Error("تعذّر الاتصال بالغرفة. تأكد من إعدادات Supabase."));
         }
       });
     });
+
+    /* رجوع الجوال من القفل: المتصفح غالباً قطع الاتصال وهو مقفول، بس الاتصال يبان «شغال»
+       لين يفشل النبض الدوري. فنرسل نبض على طول، وإذا ما جا رد خلال ثانية ونص، النبض الثاني
+       يعلن إن الاتصال مات، والمكتبة تفتح واحد جديد وترجع للقناة تلقائياً (وتنادي onRejoin). */
+    let probe = null;
+    function wake() {
+      if (closed) return;
+      const rt = client.realtime;
+      if (!rt) return;
+      if (!rt.isConnected()) { try { rt.connect(); } catch { /* تجاهل */ } return; }
+      try { rt.sendHeartbeat(); } catch { /* تجاهل */ }
+      clearTimeout(probe);
+      probe = setTimeout(() => { if (!closed) { try { rt.sendHeartbeat(); } catch { /* تجاهل */ } } }, 1500);
+    }
+    const onVis = () => { if (!document.hidden) wake(); };
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("online", wake);
+
     return {
       kind: "supabase",
       send: (payload) => ch.send({ type: "broadcast", event: "msg", payload }),
       track: (m) => { current = { ...m }; return ch.track(current); },
+      wake,
       // ننتظر رسالة الخروج توصل للسيرفر قبل ما نسكّر القناة؛ لو سكّرناها على طول
       // ينقطع الاتصال قبل ما تطلع الرسالة، والباقين ما يدرون إنه طلع إلا بعد دقيقة
       leave: async () => {
+        closed = true;
+        clearTimeout(probe);
+        document.removeEventListener("visibilitychange", onVis);
+        window.removeEventListener("online", wake);
         try { await ch.untrack(); } catch { /* تجاهل */ }
         try { await ch.unsubscribe(); } catch { /* تجاهل */ }
         try { client.removeChannel(ch); } catch { /* تجاهل */ }
@@ -125,5 +154,5 @@ WB.Transport = (() => {
     };
   }
 
-  return { connect, configured, debug };
+  return { connect, configured, debug, _client: () => client /* للتشخيص والاختبار بس */ };
 })();
