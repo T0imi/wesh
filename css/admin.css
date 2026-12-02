@@ -58,6 +58,54 @@ body.admin { min-height: 100dvh; }
 .wr-meta b { color: var(--muted); font-weight: 600; }
 .empty { text-align: center; color: var(--muted); padding: 40px 0; }
 
+/* الأقسام: البلاغات والرسائل */
+.views { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.view-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
+  color: var(--muted); font: inherit; font-weight: 600; cursor: pointer;
+}
+.view-btn[aria-selected="true"] { color: var(--text); border-color: rgba(143,123,255,0.5); background: rgba(143,123,255,0.12); }
+.view-badge { min-width: 22px; padding: 1px 7px; border-radius: 99px; background: var(--danger); color: #fff; font-size: 0.75rem; }
+.view-badge[hidden] { display: none; }
+.view { display: grid; gap: 18px; }
+.view[hidden] { display: none; }
+#mTopic {
+  min-height: 42px; padding: 6px 12px; color: var(--text); font: inherit;
+  background: var(--bg-2); border: 1px solid var(--line-2); border-radius: var(--r);
+}
+#mSearch {
+  flex: 1; min-width: 160px; min-height: 42px; padding: 8px 14px;
+  background: var(--bg-2); border: 1px solid var(--line-2); border-radius: var(--r); outline: none;
+}
+#mSearch:focus, #mTopic:focus { border-color: var(--violet); }
+
+/* بطاقة الرسالة */
+.msg {
+  --sc: var(--blue);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+  border-inline-start: 3px solid var(--sc);
+  padding: 16px; display: grid; gap: 10px; animation: screenIn 0.35s var(--ease) backwards;
+}
+.msg.s-review { --sc: var(--warn); }
+.msg.s-replied { --sc: var(--mint); }
+.msg.s-closed { --sc: var(--muted-2); }
+.msg-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.msg-status { color: var(--sc); border-color: color-mix(in srgb, var(--sc) 40%, transparent); font-weight: 600; }
+.msg-date { color: var(--muted-2); font-size: 0.8rem; flex: none; }
+.msg-text { line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wr-meta a { color: var(--mint); }
+.msg-reply { display: grid; gap: 4px; padding: 10px 12px; border-radius: 14px; background: rgba(63,224,181,0.08); border-inline-start: 3px solid var(--mint); }
+.msg-reply b { color: var(--mint); font-size: 0.82rem; }
+.msg-reply p { white-space: pre-wrap; line-height: 1.7; overflow-wrap: anywhere; }
+.msg-actions { display: grid; gap: 8px; }
+.msg-input {
+  width: 100%; resize: vertical; min-height: 64px; padding: 10px 12px; font: inherit; color: var(--text);
+  background: var(--bg-2); border: 1px solid var(--line-2); border-radius: var(--r); outline: none;
+}
+.msg-input:focus { border-color: var(--violet); }
+.msg-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+
 @media (max-width: 520px) {
   .stats { gap: 8px; }
   .stat { padding: 10px 6px; }

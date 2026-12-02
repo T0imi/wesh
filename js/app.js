@@ -197,6 +197,7 @@ WB.App = (() => {
     "go-home": goHome,
     "go-mode": () => UI.show("mode"),
     "go-rules": () => UI.show("rules"),
+    "go-contact": () => WB.ContactPage.open(),
     "shuffle-teams": () => Local.shuffleTeams(),
     "skip-word": () => ctrl && ctrl.skipWord && ctrl.skipWord(),
     "report-word": async () => {
@@ -363,6 +364,7 @@ WB.App = (() => {
 
   async function init() {
     bind();
+    WB.ContactPage.init();
     bindDeck();
     bindSwipe();
     bindTilt();

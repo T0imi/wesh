@@ -8,6 +8,8 @@
   const reasonLabel = (id) => (WB.Reports.REASONS.find((r) => r.id === id) || { label: id }).label;
 
   const db = window.supabase.createClient(WB.CONFIG.SUPABASE_URL, WB.CONFIG.SUPABASE_ANON_KEY);
+  // قسم الرسائل (admin-messages.js) يستخدم نفس الاتصال ونفس تسجيل الدخول
+  window.WBAdmin = { db, esc, ar, onLogin: [], onLogout: [] };
   let rows = [];      // كل البلاغات
   let tab = "new";    // new | done
 
@@ -33,6 +35,7 @@
     $("#logoutBtn").hidden = false;
     $("#whoami").textContent = user.email;
     load();
+    window.WBAdmin.onLogin.forEach((fn) => fn());
   }
 
   $("#loginForm").addEventListener("submit", async (e) => {
@@ -54,6 +57,7 @@
     await db.auth.signOut();
     rows = [];
     $("#cards").innerHTML = "";
+    window.WBAdmin.onLogout.forEach((fn) => fn());
     showLogin();
   });
 
@@ -91,6 +95,8 @@
     $("#statNew").textContent = ar(open.length);
     $("#statWords").textContent = ar(new Set(open.map((r) => r.word_id)).size);
     $("#statDone").textContent = ar(done.length);
+    $("#reportsBadge").hidden = !open.length;
+    $("#reportsBadge").textContent = ar(open.length);
 
     const q = $("#search").value.trim();
     const list = (tab === "new" ? open : done).filter((r) => !q || (r.word || "").includes(q));
@@ -144,10 +150,17 @@
     render();
   });
 
-  $$(".tab").forEach((t) => t.addEventListener("click", () => {
+  $$("[data-tab]").forEach((t) => t.addEventListener("click", () => {
     tab = t.dataset.tab;
-    $$(".tab").forEach((x) => x.setAttribute("aria-selected", String(x === t)));
+    $$("[data-tab]").forEach((x) => x.setAttribute("aria-selected", String(x === t)));
     render();
+  }));
+
+  /* ===== التبديل بين البلاغات والرسائل ===== */
+  $$("[data-view]").forEach((b) => b.addEventListener("click", () => {
+    $$("[data-view]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+    $("#reportsView").hidden = b.dataset.view !== "reports";
+    $("#messagesView").hidden = b.dataset.view !== "messages";
   }));
   $("#search").addEventListener("input", render);
   $("#refreshBtn").addEventListener("click", load);

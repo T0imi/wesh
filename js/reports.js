@@ -42,7 +42,8 @@ WB.Reports = (() => {
 
   /* الإرسال الفعلي لـ Supabase (نحمّل المكتبة وقت الحاجة بس) */
   let client = null;
-  async function supabaseInsert(row) {
+  /** عميل Supabase (مشترك مع «تواصل معنا») */
+  async function getClient() {
     if (!window.supabase) {
       await new Promise((ok, fail) => {
         const s = document.createElement("script");
@@ -51,7 +52,10 @@ WB.Reports = (() => {
       });
     }
     client = client || window.supabase.createClient(WB.CONFIG.SUPABASE_URL, WB.CONFIG.SUPABASE_ANON_KEY);
-    const { error } = await client.from("word_reports").insert(row);
+    return client;
+  }
+  async function supabaseInsert(row) {
+    const { error } = await (await getClient()).from("word_reports").insert(row);
     if (error) throw error;
   }
   let insert = supabaseInsert;
@@ -81,7 +85,7 @@ WB.Reports = (() => {
   }
 
   return {
-    REASONS, send, isHidden, hiddenIds, deviceId,
+    REASONS, send, isHidden, hiddenIds, deviceId, getClient,
     _setInsert: (fn) => { insert = fn; } // للاختبارات بس
   };
 })();

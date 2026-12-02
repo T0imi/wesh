@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>معاينة لوحة البلاغات (بيانات وهمية)</title>
+  <title>معاينة لوحة الإدارة (بيانات وهمية)</title>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Lalezar&family=Readex+Pro:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../css/style.css" />
   <link rel="stylesheet" href="../css/admin.css" />
@@ -13,7 +13,7 @@
   <!-- نفس محتوى admin.html، بس بدل Supabase نستخدم بيانات وهمية للمعاينة -->
   <main class="admin-wrap">
     <header class="admin-head">
-      <div><h1 class="admin-title">لوحة البلاغات</h1><p class="muted small" id="whoami"></p></div>
+      <div><h1 class="admin-title">لوحة الإدارة</h1><p class="muted small" id="whoami"></p></div>
       <button class="btn btn-ghost btn-sm" id="logoutBtn" hidden>خروج</button>
     </header>
     <section id="login" class="panel login-panel" hidden>
@@ -23,40 +23,75 @@
       </form>
     </section>
     <section id="dash" hidden>
-      <div class="stats">
-        <div class="stat"><b id="statNew">٠</b><span>بلاغ جديد</span></div>
-        <div class="stat"><b id="statWords">٠</b><span>كلمة تحتاج مراجعة</span></div>
-        <div class="stat"><b id="statDone">٠</b><span>بلاغ محلول</span></div>
+      <div class="views" role="tablist" aria-label="أقسام اللوحة">
+        <button class="view-btn" role="tab" data-view="reports" aria-selected="true">بلاغات الكلمات <span class="view-badge" id="reportsBadge" hidden></span></button>
+        <button class="view-btn" role="tab" data-view="messages" aria-selected="false">الرسائل <span class="view-badge" id="msgBadge" hidden></span></button>
       </div>
-      <div class="toolbar">
-        <div class="tabs" role="tablist">
-          <button class="tab" role="tab" data-tab="new" aria-selected="true">جديدة</button>
-          <button class="tab" role="tab" data-tab="done" aria-selected="false">محلولة</button>
+      <div id="reportsView" class="view">
+        <div class="stats">
+          <div class="stat"><b id="statNew">٠</b><span>بلاغ جديد</span></div>
+          <div class="stat"><b id="statWords">٠</b><span>كلمة تحتاج مراجعة</span></div>
+          <div class="stat"><b id="statDone">٠</b><span>بلاغ محلول</span></div>
         </div>
-        <input type="search" id="search" placeholder="ابحث عن كلمة…" aria-label="بحث" />
-        <button class="btn btn-ghost btn-sm" id="refreshBtn">تحديث</button>
+        <div class="toolbar">
+          <div class="tabs" role="tablist">
+            <button class="tab" role="tab" data-tab="new" aria-selected="true">جديدة</button>
+            <button class="tab" role="tab" data-tab="done" aria-selected="false">محلولة</button>
+          </div>
+          <input type="search" id="search" placeholder="ابحث عن كلمة…" aria-label="بحث" />
+          <button class="btn btn-ghost btn-sm" id="refreshBtn">تحديث</button>
+        </div>
+        <p class="form-error" id="dashError"></p>
+        <div id="cards" class="cards"></div>
       </div>
-      <p class="form-error" id="dashError"></p>
-      <div id="cards" class="cards"></div>
+      <div id="messagesView" class="view" hidden>
+        <div class="stats">
+          <div class="stat"><b id="mStatNew">٠</b><span>رسالة جديدة</span></div>
+          <div class="stat"><b id="mStatReview">٠</b><span>قيد المراجعة</span></div>
+          <div class="stat"><b id="mStatDone">٠</b><span>تم الرد أو مغلقة</span></div>
+        </div>
+        <div class="toolbar">
+          <div class="tabs" role="tablist">
+            <button class="tab" role="tab" data-mtab="open" aria-selected="true">مفتوحة</button>
+            <button class="tab" role="tab" data-mtab="done" aria-selected="false">منتهية</button>
+          </div>
+          <select id="mTopic" aria-label="نوع الرسالة"><option value="">كل الأنواع</option></select>
+          <input type="search" id="mSearch" placeholder="ابحث في الرسائل…" aria-label="بحث في الرسائل" />
+          <button class="btn btn-ghost btn-sm" id="mRefreshBtn">تحديث</button>
+        </div>
+        <p class="form-error" id="mError"></p>
+        <div id="mCards" class="cards"></div>
+      </div>
     </section>
   </main>
   <script>
     window.WB = { CONFIG: { SUPABASE_URL: "x", SUPABASE_ANON_KEY: "x" } };
-    const now = Date.now(), m = 60000;
-    const fake = [
-      { id: 1, word_id: "food:medium:2", word: "قرصان", category: "أكل ومشروبات", level: "متوسط", reason: "unclear", details: "ناس كثير ما تعرفها، يمكن تكون صعب بدل متوسط", reporter: "علي", room_code: "ZXA8C", device_id: "a1b2c3d4", created_at: new Date(now - 5*m).toISOString(), resolved: false },
-      { id: 2, word_id: "food:medium:2", word: "قرصان", category: "أكل ومشروبات", level: "متوسط", reason: "unclear", details: "", reporter: "سارة", room_code: "ZXA8C", device_id: "z9y8x7w6", created_at: new Date(now - 30*m).toISOString(), resolved: false },
-      { id: 3, word_id: "parts:easy:11", word: "سيفون", category: "قطع وأجزاء", level: "سهل", reason: "inappropriate", details: "<b>نص فيه كود</b> المفروض ينعرض كنص عادي", reporter: "خالد", room_code: null, device_id: "k5k5k5k5", created_at: new Date(now - 3*3600000).toISOString(), resolved: false },
-      { id: 4, word_id: "things:easy:3", word: "شنطة سفر", category: "أشياء ومقتنيات", level: "سهل", reason: "spelling", details: "تمام", reporter: "فهد", room_code: null, device_id: "f0f0f0f0", created_at: new Date(now - 2*86400000).toISOString(), resolved: true }
-    ];
-    const q = { select() { return q; }, order() { return q; }, limit() { return Promise.resolve({ data: fake, error: null }); },
-      update() { return { eq: () => ({ eq: () => Promise.resolve({ error: null }) }) }; } };
+    const now = Date.now(), m = 60000, h = 3600000;
+    const fake = {
+      word_reports: [
+        { id: 1, word_id: "food:medium:2", word: "قرصان", category: "أكل ومشروبات", level: "متوسط", reason: "unclear", details: "ناس كثير ما تعرفها، يمكن تكون صعب بدل متوسط", reporter: "علي", room_code: "ZXA8C", device_id: "a1b2c3d4", created_at: new Date(now - 5*m).toISOString(), resolved: false },
+        { id: 2, word_id: "food:medium:2", word: "قرصان", category: "أكل ومشروبات", level: "متوسط", reason: "unclear", details: "", reporter: "سارة", room_code: "ZXA8C", device_id: "z9y8x7w6", created_at: new Date(now - 30*m).toISOString(), resolved: false },
+        { id: 4, word_id: "things:easy:3", word: "شنطة سفر", category: "أشياء ومقتنيات", level: "سهل", reason: "spelling", details: "تمام", reporter: "فهد", room_code: null, device_id: "f0f0f0f0", created_at: new Date(now - 2*86400000).toISOString(), resolved: true }
+      ],
+      contact_messages: [
+        { id: 11, token: "t1", topic: "words", message: "اقترح تضيفون فئة أفلام ومسلسلات خليجية", name: "تميم", contact: "test@example.com", device_id: "a1b2c3d4", status: "new", reply: null, replied_at: null, created_at: new Date(now - 12*m).toISOString() },
+        { id: 12, token: "t2", topic: "problem", message: "الأونلاين يفصل علي إذا قفلت الشاشة", name: null, contact: null, device_id: "q1w2e3r4", status: "review", reply: null, replied_at: null, created_at: new Date(now - 2*h).toISOString() },
+        { id: 13, token: "t3", topic: "question", message: "<b>كود</b> المفروض ينعرض كنص عادي", name: "خالد", contact: null, device_id: "k5k5k5k5", status: "replied", reply: "إيه، ينعرض نص عادي 👍", replied_at: new Date(now - h).toISOString(), created_at: new Date(now - 26*h).toISOString() }
+      ]
+    };
+    const table = (name) => {
+      const q = { select() { return q; }, order() { return q; }, limit() { return Promise.resolve({ data: fake[name], error: null }); },
+        update() { const r = { eq: () => r, then: (ok) => ok({ error: null }) }; return r; } };
+      return q;
+    };
     window.supabase = { createClient: () => ({
       auth: { getSession: () => Promise.resolve({ data: { session: { user: { email: "admin@example.com" } } } }), signOut: () => Promise.resolve() },
-      from: () => q
+      from: table
     }) };
   </script>
   <script src="../js/reports.js"></script>
+  <script src="../js/contact.js"></script>
   <script src="../js/admin.js"></script>
+  <script src="../js/admin-messages.js"></script>
 </body>
 </html>

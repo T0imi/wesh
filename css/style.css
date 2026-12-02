@@ -421,6 +421,101 @@ input[type="text"] {
   outline: none; transition: border-color 0.2s, box-shadow 0.2s;
 }
 input[type="text"]:focus { border-color: var(--violet); box-shadow: 0 0 0 3px rgba(143,123,255,0.18); }
+
+/* ===== تواصل معنا ===== */
+.contact-tabs { align-self: center; width: 100%; max-width: 360px; }
+.contact-tabs button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 12px; }
+.contact-pane { display: grid; gap: 16px; }
+.new-dot {
+  display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 25%, transparent); vertical-align: middle;
+}
+.new-dot[hidden] { display: none; }
+.home-contact { position: relative; }
+.mail-card {
+  display: flex; align-items: center; gap: 14px; padding: 16px 18px; text-decoration: none; color: var(--text);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+  transition: border-color 0.2s, transform 0.15s var(--ease);
+}
+.mail-card:hover { border-color: rgba(63,224,181,0.4); }
+.mail-card:active { transform: scale(0.98); }
+.mail-card:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+.mail-ic {
+  flex: none; width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center;
+  color: var(--mint); background: rgba(63,224,181,0.12); border: 1px solid rgba(63,224,181,0.25);
+}
+.mail-ic svg { width: 24px; height: 24px; }
+.mail-txt { display: grid; gap: 2px; min-width: 0; }
+.mail-txt b { font-size: 0.85rem; color: var(--muted); font-weight: 500; }
+.mail-txt span { color: var(--mint); font-weight: 600; overflow-wrap: anywhere; text-align: right; }
+.contact-form { padding-bottom: 18px; }
+.contact-form .field { padding: 10px 0; }
+.contact-form textarea, input[type="email"] {
+  width: 100%; padding: 12px 14px; font: inherit; color: var(--text);
+  background: var(--bg-2); border: 1px solid var(--line-2); border-radius: var(--r);
+  outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+}
+input[type="email"] { min-height: 50px; text-align: left; }
+.contact-form textarea { resize: vertical; min-height: 120px; line-height: 1.7; }
+.contact-form textarea:focus, input[type="email"]:focus { border-color: var(--violet); box-shadow: 0 0 0 3px rgba(143,123,255,0.18); }
+.char-count { justify-self: end; color: var(--muted-2); font-size: 0.78rem; }
+.contact-form .chip { cursor: pointer; }
+.contact-note { line-height: 1.7; padding: 4px 0 10px; }
+.contact-form .btn { width: 100%; }
+/* خانة الفخ: مخفية بدون ما تطلع برا الصفحة (left سالب يوسّع الصفحة في العربي) */
+.contact-form { position: relative; }
+.trap { position: absolute; top: 0; inset-inline-start: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); opacity: 0; pointer-events: none; border: 0; padding: 0; }
+.faq-title { font-size: 1.1rem; margin-top: 6px; }
+.faq { display: grid; gap: 8px; }
+.faq details {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
+  transition: border-color 0.2s;
+}
+.faq details[open] { border-color: rgba(143,123,255,0.35); }
+.faq summary {
+  list-style: none; cursor: pointer; padding: 14px 16px; font-weight: 600;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after {
+  content: "+"; flex: none; width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center;
+  color: var(--violet); background: rgba(143,123,255,0.12); font-size: 1.1rem; transition: transform 0.2s var(--ease);
+}
+.faq details[open] summary::after { transform: rotate(45deg); }
+.faq summary:focus-visible { outline: 2px solid var(--violet); outline-offset: -2px; border-radius: var(--r); }
+.faq details p { padding: 0 16px 14px; color: var(--muted); line-height: 1.8; font-size: 0.93rem; }
+
+/* ===== مراجعاتي ===== */
+.mine-list { display: grid; gap: 10px; }
+.mine-empty { display: grid; justify-items: center; gap: 12px; padding: 30px 16px; text-align: center; color: var(--muted); }
+.mine-item {
+  --sc: var(--muted);
+  display: grid; gap: 8px; padding: 14px 16px; border-radius: var(--r-lg);
+  background: var(--surface); border: 1px solid var(--line);
+  animation: cardIn 0.4s var(--ease) both; animation-delay: calc(var(--i) * 50ms);
+}
+.mine-item.s-new { --sc: var(--blue); }
+.mine-item.s-review { --sc: var(--warn); }
+.mine-item.s-replied { --sc: var(--mint); border-color: rgba(63,224,181,0.3); }
+.mine-item.s-closed { --sc: var(--muted-2); }
+.mi-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mi-topic { font-size: 0.82rem; color: var(--muted); }
+.mi-status {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px;
+  font-size: 0.78rem; font-weight: 700; color: var(--sc);
+  background: color-mix(in srgb, var(--sc) 14%, transparent);
+}
+.mi-msg { line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mi-date { color: var(--muted-2); font-size: 0.78rem; }
+.mi-hint { color: var(--muted); font-size: 0.88rem; }
+.mi-reply {
+  display: grid; gap: 4px; padding: 12px 14px; border-radius: var(--r);
+  background: rgba(63,224,181,0.08); border-inline-start: 3px solid var(--mint);
+}
+.mi-reply b { color: var(--mint); font-size: 0.85rem; }
+.mi-reply p { line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mine-note { padding-top: 6px; }
+@media (prefers-reduced-motion: reduce) { .mine-item { animation: none; } }
 input::placeholder { color: var(--muted-2); }
 
 input[type="range"] { width: 46%; accent-color: var(--violet); }
