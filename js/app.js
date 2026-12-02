@@ -272,6 +272,23 @@ WB.App = (() => {
         }
         return;
       }
+      // «النقطة راحت غلط؟»: نفتح ونسكّر الخيارات
+      const fixOpen = e.target.closest("[data-fix-open]");
+      if (fixOpen) {
+        Sound.play("tap");
+        const opts = fixOpen.nextElementSibling;
+        opts.hidden = !opts.hidden;
+        fixOpen.setAttribute("aria-expanded", String(!opts.hidden));
+        return;
+      }
+      // اختيار الفريق الصح
+      const fix = e.target.closest("[data-fix]");
+      if (fix && !fix.disabled) {
+        Sound.vibrate(40);
+        const to = fix.dataset.fix === "none" ? null : Number(fix.dataset.fix);
+        ctrl && ctrl.reassign && ctrl.reassign(to);
+        return;
+      }
       // مين جاب الكلمة؟ (زر لاعب أو «ما أدري»)
       const pick = e.target.closest("[data-credit]");
       if (pick && !pick.disabled) {

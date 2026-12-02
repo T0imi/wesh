@@ -474,6 +474,7 @@ WB.UI = (() => {
         ${r.word ? `<p class="was">الكلمة كانت: <b>${esc(r.word)}</b></p>` : ""}
       </div>
       ${scoreboardHTML(s, to)}
+      ${fixHTML(s, v.canFix)}
       ${WB.Engine.creditPending(s)
         ? creditPickHTML(s, v.canCredit)
         : `${creditDoneHTML(s)}
@@ -504,6 +505,7 @@ WB.UI = (() => {
       <p class="muted">انتهت المباراة</p>
       <h1>فريق ${esc(s.teams[w].name)} فاز!</h1>
       ${scoreboardHTML(s)}
+      ${fixHTML(s, v.canFix)}
       ${pending ? creditPickHTML(s, v.canCredit, true) : boardHTML(s)}
       <div class="actions">
         ${v.canAct ? `<button class="btn btn-primary btn-xl" data-action="rematch">مباراة ثانية بنفس الفرق</button>` : `<p class="muted center">المضيف يقدر يبدأ مباراة ثانية</p>`}
@@ -524,6 +526,30 @@ WB.UI = (() => {
     for (const t of s.teams) { const p = t.players.find((x) => x.id === id); if (p) return p.name; }
     return "";
   };
+
+  /** زر «النقطة راحت غلط؟»: الشارح يصحّح لمين النقطة قبل ما ينتقل الدور */
+  function fixHTML(s, canFix) {
+    const r = s.lastResult;
+    if (!r) return "";
+    const cur = r.to === 0 || r.to === 1 ? r.to : null;
+    const note = r.fixed ? `<p class="fix-note">تم تصحيح النقطة</p>` : "";
+    if (!canFix) return note;
+    const opt = (to, label) => {
+      const isCur = (to === "none" ? null : to) === cur;
+      return `<button type="button" class="fix-opt ${to === "none" ? "" : teamClass(to)}" data-fix="${to}" ${isCur ? "disabled aria-current=\"true\"" : ""}>${label}${isCur ? " <small>(الحالية)</small>" : ""}</button>`;
+    };
+    return `
+      ${note}
+      <div class="fix-box">
+        <button type="button" class="fix-toggle" data-fix-open aria-expanded="false">${icon("shuffle")}النقطة راحت غلط؟</button>
+        <div class="fix-opts" hidden>
+          <p class="fix-q">لمين النقطة الصح؟</p>
+          ${opt(0, `فريق ${esc(s.teams[0].name)}`)}
+          ${opt(1, `فريق ${esc(s.teams[1].name)}`)}
+          ${opt("none", "ما أحد جابها")}
+        </div>
+      </div>`;
+  }
 
   /** قائمة أسماء الفريق اللي أخذ النقطة، والشارح يختار مين جابها */
   function creditPickHTML(s, canCredit, last = false) {

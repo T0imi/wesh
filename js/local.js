@@ -48,12 +48,12 @@ WB.Local = (() => {
         break;
       case "result":
         UI.Timer.stop();
-        UI.renderResult({ state: s, canNext: true, canCredit: true });
+        UI.renderResult({ state: s, canNext: true, canCredit: true, canFix: true });
         UI.show("result");
         break;
       case "win":
         UI.Timer.stop();
-        UI.renderWin({ state: s, canAct: true, canCredit: true });
+        UI.renderWin({ state: s, canAct: true, canCredit: true, canFix: true });
         UI.show("win");
         break;
     }
@@ -295,6 +295,14 @@ WB.Local = (() => {
     award(who) {
       if (!s || s.phase !== "steal") return;
       finish(who === "other" ? 1 - s.turnTeam : null);
+    },
+
+    /** النقطة راحت غلط: نصحّح لمين النقطة (to: 0 أو 1 أو null) */
+    reassign(to) {
+      if (!s || !Engine.reassign(s, to)) return;
+      Sound.play(to === null ? "miss" : "got");
+      save();
+      render();
     },
 
     /** الشارح يختار مين جاب الكلمة (id = null: ما أدري) */

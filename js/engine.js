@@ -145,6 +145,36 @@ WB.Engine = (() => {
     return true;
   }
 
+  /** النقطة راحت غلط: الشارح يصحّح لمين النقطة (to: رقم الفريق، أو null = ما أحد جابها).
+      يلغي أثر القرار القديم (النقاط ولوحة النقاط والفوز) ويطبّق الجديد. */
+  function reassign(s, to) {
+    const r = s.lastResult;
+    if (!r || (s.phase !== "result" && s.phase !== "win")) return false;
+    const next = to === 0 || to === 1 ? to : null;
+    const prev = r.to === 0 || r.to === 1 ? r.to : null;
+    if (next === prev) return false;
+    const st = (id) => (s.stats && s.stats[id]) || null;
+    // نلغي القديم
+    if (prev !== null) s.teams[prev].score = Math.max(0, s.teams[prev].score - 1);
+    if (r.guesserId && st(r.guesserId)) st(r.guesserId).guess = Math.max(0, st(r.guesserId).guess - 1);
+    if (r.got && st(r.explainerId)) st(r.explainerId).explain = Math.max(0, st(r.explainerId).explain - 1);
+    // نطبّق الجديد
+    r.to = next;
+    r.got = next !== null && next === r.team;
+    r.stolen = next !== null && next !== r.team;
+    r.guesserId = undefined;
+    r.fixed = true;
+    if (next !== null) s.teams[next].score += 1;
+    if (r.got) bump(s, r.explainerId, "explain");
+    r.credit = next !== null ? "pending" : null;
+    if (r.credit === "pending" && !creditCandidates(s).length) credit(s, null);
+    // الفوز: ممكن يروح (النقطة الغلط هي اللي فوّزت) أو يجي (النقطة الصح فوّزت)
+    s.winner = null;
+    s.phase = "result";
+    if (next !== null && s.teams[next].score >= s.settings.target) { s.winner = next; s.phase = "win"; }
+    return true;
+  }
+
   /** ننتظر الشارح يختار مين جابها؟ */
   const creditPending = (s) => !!(s && s.lastResult && s.lastResult.credit === "pending");
 
@@ -183,5 +213,5 @@ WB.Engine = (() => {
   }
 
   return { uid, shuffle, create, beginTurn, startTimer, startSteal, explainer, record, next, checkWin, rematch, STEAL_MS, stealSec,
-    credit, creditCandidates, creditPending, leaderboard };
+    credit, creditCandidates, creditPending, leaderboard, reassign };
 })();

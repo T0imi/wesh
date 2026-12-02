@@ -32,6 +32,8 @@ WB.Online = (() => {
   /** أقدر أختار مين جاب الكلمة؟ الشارح بس.
       (إذا طلع الشارح نهائياً، المضيف يكمّلها تلقائياً بـ«ما أدري» في hostTick) */
   const canCredit = () => !!(st && me && Engine.creditPending(st) && st.lastResult.explainerId === me.id);
+  /** أقدر أصحّح النقطة لو راحت غلط؟ الشارح بس */
+  const canFix = () => !!(st && me && st.lastResult && st.lastResult.explainerId === me.id);
   const connected = () => !!tx;
   const hostKey = () => `wb.host.${code}`;
   const saveRoom = () => sSet(ROOM_KEY, { code, name: me.name, team: me.team, host: me.host });
@@ -134,6 +136,13 @@ WB.Online = (() => {
           commit();
         }
         break;
+      case "reassign": {
+        // النقطة راحت غلط: الشارح بس يصحّحها
+        const r = s.lastResult;
+        const to = a.to === 0 || a.to === 1 ? a.to : null;
+        if (r && r.explainerId === from && Engine.reassign(s, to)) commit();
+        break;
+      }
       case "credit": {
         // الشارح بس يختار مين جابها
         const r = s.lastResult;
@@ -379,13 +388,13 @@ WB.Online = (() => {
       case "result": {
         const canNext = isHost() || (st.lastResult && st.lastResult.explainerId === me.id);
         UI.Timer.stop();
-        UI.renderResult({ state: st, canNext, canCredit: canCredit(), waitText: "بانتظار الشارح أو المضيف يكمّل" });
+        UI.renderResult({ state: st, canNext, canCredit: canCredit(), canFix: canFix(), waitText: "بانتظار الشارح أو المضيف يكمّل" });
         UI.show("result");
         break;
       }
       case "win":
         UI.Timer.stop();
-        UI.renderWin({ state: st, canAct: isHost(), canCredit: canCredit() });
+        UI.renderWin({ state: st, canAct: isHost(), canCredit: canCredit(), canFix: canFix() });
         UI.show("win");
         break;
     }
@@ -721,6 +730,12 @@ WB.Online = (() => {
       if (!st || !canCredit()) return;
       UI.$$("[data-credit]").forEach((b) => (b.disabled = true));
       act({ act: "credit", id });
+    },
+    /** النقطة راحت غلط: نصحّح لمين النقطة (to: 0 أو 1 أو null) */
+    reassign(to) {
+      if (!canFix()) return;
+      UI.$$("[data-fix]").forEach((b) => (b.disabled = true));
+      act({ act: "reassign", to });
     },
     next() { act({ act: "next" }); },
     rematch() { act({ act: "rematch" }); },

@@ -70,5 +70,28 @@ ok(s3.phase === "win" && E.creditPending(s3), "الفوز: الاختيار قب
 E.rematch(s3);
 ok(Object.keys(s3.stats).length === 0, "مباراة ثانية تصفّر اللوحة");
 
+// زر التراجع: النقطة راحت لفريق غلط
+const s4 = game(3);
+const ex4 = s4.explainerId;
+E.startTimer(s4);
+E.record(s4, 0, { id: "r1" });                       // «جابوها» بالغلط
+const g4 = E.creditCandidates(s4)[0].id;
+E.credit(s4, g4);
+ok(E.reassign(s4, 1), "التصحيح لفريق ثاني يشتغل");
+ok(s4.teams[0].score === 0 && s4.teams[1].score === 1, "النقطة انتقلت للفريق الصح");
+ok(s4.stats[ex4].explain === 0 && s4.stats[g4].guess === 0, "انلغت نقطة الشرح والتخمين القديمة");
+ok(s4.lastResult.stolen && E.creditPending(s4) && E.creditCandidates(s4).every((p) => p.id[0] === "b"), "يرجع يسأل مين سرقها من الفريق الثاني");
+ok(!E.reassign(s4, 1), "نفس الفريق: ما يتغير شي");
+ok(E.reassign(s4, null) && s4.teams[1].score === 0 && !E.creditPending(s4), "«ما أحد جابها»: ما فيه نقطة ولا سؤال");
+ok(E.reassign(s4, 0) && s4.teams[0].score === 1 && s4.stats[ex4].explain === 1, "رجّعناها للفريق الأول: نقطة الشرح رجعت");
+
+// النقطة الغلط هي اللي فوّزت: التصحيح يلغي الفوز
+const s5 = game(3, 1);
+E.startTimer(s5);
+E.record(s5, 0, { id: "w" });
+ok(s5.phase === "win", "فوز بنقطة غلط");
+ok(E.reassign(s5, null) && s5.phase === "result" && s5.winner === null, "التصحيح يلغي الفوز ويرجع للنتيجة");
+ok(E.reassign(s5, 1) && s5.phase === "win" && s5.winner === 1, "والنقطة الصح تفوّز الفريق الصح");
+
 console.log(fails ? `\n${fails} اختبار فشل` : "\nكل الاختبارات نجحت");
 process.exit(fails ? 1 : 0);
