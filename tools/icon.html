@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- تصميم أيقونة الموقع (اللي تطلع في جوجل والمتصفح وشاشة الجوال).
+     جوجل يقص الأيقونة دائرة، فالخلفية تملأ المربع كامل والعلامة في النص بعيد عن الأطراف.
+     تتصوّر بـ Chrome headless بأحجام ٤٨ و١٩٢ و٥١٢ (شوف README). المقاس من ?s=512 -->
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&display=block" rel="stylesheet" />
+<style>
+  html, body { margin: 0; background: transparent; }
+  .icon {
+    width: var(--s); height: var(--s); display: grid; place-items: center; overflow: hidden;
+    /* خلفية سودا تملأ المربع كامل (جوجل يقصها دائرة)، وعلامة خضرا نفس ألوان الموقع */
+    background: radial-gradient(circle at 30% 22%, #262a40, #12141d 60%, #0b0c12);
+  }
+  .icon b {
+    font-family: "Lalezar", sans-serif; font-weight: 400; color: #3fe0b5;
+    text-shadow: 0 0 calc(var(--s) * 0.06) rgba(63, 224, 181, 0.35);
+    font-size: calc(var(--s) * 1.02); line-height: 1;
+    transform: translateY(calc(var(--s) * 0.105));
+  }
+</style>
+</head>
+<body>
+  <div class="icon" id="icon"><b>؟</b></div>
+  <script>
+    const s = Number(new URLSearchParams(location.search).get("s")) || 512;
+    document.getElementById("icon").style.setProperty("--s", s + "px");
+  </script>
+</body>
+</html>
