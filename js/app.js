@@ -417,7 +417,7 @@ WB.App = (() => {
 
   async function shareLink(url, text) {
     const r = await WB.Share.share(url, text);
-    if (r === "copied") UI.toast("نسخنا الرابط، الصقه للشلة");
+    if (r === "copied") UI.toast("نسخنا الرسالة مع الرابط، الصقها للشلة");
     else if (r === "failed") UI.toast(url);
   }
 

@@ -54,13 +54,16 @@ WB.Share = (() => {
       <rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#0f1020"/></svg>`;
   }
 
-  /** مشاركة عبر قائمة الجوال، أو نسخ الرابط إذا ما كانت متوفرة */
+  /** مشاركة عبر قائمة الجوال، أو نسخ الرسالة إذا ما كانت متوفرة.
+      الكلام والرابط ينرسلون رسالة وحدة (الرابط داخل النص): لو أرسلناهم منفصلين،
+      بعض التطبيقات (مثل سناب) تاخذ الرابط بس وتشيل الكلام. */
   async function share(url, text) {
+    const message = text ? `${text}\n${url}` : url;
     if (navigator.share) {
-      try { await navigator.share({ title: "وِش الكلمة؟", text, url }); return "shared"; }
+      try { await navigator.share({ text: message }); return "shared"; }
       catch (e) { if (e && e.name === "AbortError") return "cancelled"; }
     }
-    try { await navigator.clipboard.writeText(url); return "copied"; }
+    try { await navigator.clipboard.writeText(message); return "copied"; }
     catch { return "failed"; }
   }
 
