@@ -109,7 +109,7 @@ WB.UI = (() => {
           <p class="who">${esc(name)}</p>
           <p class="muted">${reading ? "الكلمة عند الشارح الحين" : "على الشرح بهالدور"} <span class="dots"><i></i><i></i><i></i></span></p>
         </div>
-        <p class="hint">${v.myTeam === ti ? "جهّز نفسك، أنت من فريقه وبتخمّن!" : v.myTeam === 1 - ti ? "ركّز على الشرح وحاول تخمّن الكلمة! إذا خلص الوقت وما جابوها، عندكم ${stealLabel(s)} تسرقونها." : ""}</p>
+        <p class="hint">${v.myTeam === ti ? "جهّز نفسك، أنت من فريقه وبتخمّن!" : v.myTeam === 1 - ti ? `ركّز على الشرح وحاول تخمّن الكلمة! إذا خلص الوقت وما جابوها، عندكم ${stealLabel(s)} تسرقونها.` : ""}</p>
         ${v.offlineNote ? `<p class="banner">${esc(v.offlineNote)}</p>` : ""}`;
     }
     $("#turnView").innerHTML = html;
