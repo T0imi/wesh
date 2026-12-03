@@ -24,8 +24,12 @@
 <body>
   <div class="icon" id="icon"><b>؟</b></div>
   <script>
-    const s = Number(new URLSearchParams(location.search).get("s")) || 512;
-    document.getElementById("icon").style.setProperty("--s", s + "px");
+    // ?s=المقاس، ?r=1 زوايا دائرية (لأيقونة التبويب وجوجل؛ أيقونة الآيفون تبقى مربعة لأنه يدوّرها بنفسه)
+    const q = new URLSearchParams(location.search);
+    const s = Number(q.get("s")) || 512;
+    const el = document.getElementById("icon");
+    el.style.setProperty("--s", s + "px");
+    if (q.get("r") === "1") el.style.borderRadius = "23%";
   </script>
 </body>
 </html>
