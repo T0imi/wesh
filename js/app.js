@@ -243,7 +243,7 @@ WB.App = (() => {
     },
     "open-share": () => openShare(),
     "close-share": () => closeShare(),
-    "share-site": () => shareLink(WB.Share.siteUrl(), "تعالوا نلعب «وِش الكلمة؟»"),
+    "share-site": () => shareLink(WB.Share.siteUrl(), "سهّل الكلمة لفريقك… وتفنّن بالشرح بدون صوت 🤫 تعالوا نلعب «وش الكلمة؟»"),
     "share-room": () => {
       const code = Online.code();
       if (code) shareLink(WB.Share.roomUrl(code), `ادخل غرفتي في «وِش الكلمة؟»، الرمز: ${code}`);
