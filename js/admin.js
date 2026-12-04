@@ -162,7 +162,12 @@
     let qy = db.from("word_reports").update({ deleted_at: stamp }).eq("word_id", wordId).eq("resolved", true);
     qy = back ? qy.not("deleted_at", "is", null) : qy.is("deleted_at", null);
     const { error } = await qy;
-    if (error) { btn.disabled = false; $("#dashError").textContent = back ? "ما قدرنا نسترجعها، جرّب مرة ثانية." : NEED_SQL; return; }
+    if (error) {
+      btn.disabled = false;
+      // نعرض السبب الحقيقي من Supabase تحت الرسالة، عشان نعرف وش المشكلة بالضبط
+      $("#dashError").textContent = (back ? "ما قدرنا نسترجعها، جرّب مرة ثانية." : NEED_SQL) + (error.message ? ` (${error.message})` : "");
+      return;
+    }
     rows.forEach((r) => { if (r.word_id === wordId && r.resolved && !!r.deleted_at === !!back) r.deleted_at = stamp; });
     render();
   }
