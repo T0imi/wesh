@@ -654,12 +654,13 @@ WB.UI = (() => {
     return confirm(title, text, okText, { single: true });
   }
 
-  function confirm(title, text, okText = "تمام", { single = false } = {}) {
+  function confirm(title, text, okText = "تمام", { single = false, cancelText = "إلغاء" } = {}) {
     return new Promise((resolve) => {
       const m = $("#modal");
       $("#modalTitle").textContent = title;
       $("#modalText").textContent = text;
       $("#modalOk").textContent = okText;
+      $("#modalCancel").textContent = cancelText;
       $("#modalCancel").hidden = single;
       $(".modal-actions").classList.toggle("single", single);
       m.hidden = false;

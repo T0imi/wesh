@@ -55,10 +55,12 @@ WB.Online = (() => {
   };
 
   /** صفحة جديدة بدون مقعد (بعد ما انسكّر المتصفح/التطبيق): نرجع للمقعد القديم
-      إذا ما فيه تبويب ثاني يستخدمه */
+      إذا ما فيه تبويب ثاني يستخدمه. يرجّع true إذا رجّعناه من النسخة الاحتياطية
+      (يعني اللعبة انسكّرت وانفتحت، مو مجرد تحديث) */
   async function recoverSeat() {
-    if (seatReady) return;
+    if (seatReady) return false;
     const seat = seatAtLoad;
+    let recovered = false;
     let taken = false;
     if (seat && seatCh) {
       const onReply = (e) => { if (e.data && e.data.taken === seat.clientId) taken = true; };
@@ -72,10 +74,18 @@ WB.Online = (() => {
       try {
         sessionStorage.setItem(ROOM_KEY, JSON.stringify(seat.room));
         if (seat.word) sessionStorage.setItem(WORD_KEY, JSON.stringify(seat.word));
+        recovered = true;
       } catch { /* تجاهل */ }
     }
     seatReady = true;
     sSet("wb.clientId", myId);
+    return recovered;
+  }
+
+  /** اللاعب اختار «بطلع» بعد ما رجعت اللعبة: ننسى الغرفة (ويطلع منها بعد مهلة الـ٢٠ ثانية) */
+  function forgetSeat() {
+    sSet(WORD_KEY, null);
+    sSet(ROOM_KEY, null);
   }
 
   let me = null;          // {id, name, team, host}
@@ -722,6 +732,7 @@ WB.Online = (() => {
     },
 
     recoverSeat,
+    forgetSeat,
     canRejoin: () => !!sGet(ROOM_KEY),
     rejoinCode: () => (sGet(ROOM_KEY) || {}).code || "",
 

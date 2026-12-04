@@ -391,7 +391,14 @@ WB.App = (() => {
     UI.show("home");
     const linkRoom = WB.Share.takeRoomFromUrl();
     // بعد ما انسكّر المتصفح أو التطبيق: نرجع لمقعدنا القديم (إذا ما فيه تبويب ثاني ماخذه)
-    await Promise.all([Online.recoverSeat(), Local.recover()]);
+    const [seatBack, matchBack] = await Promise.all([Online.recoverSeat(), Local.recover()]);
+    // رجع بعد ما طيّر اللعبة (مو مجرد تحديث): نسأله يكمّل ولا يطلع
+    const comeBack = (text) => UI.confirm("شكلك طلعت بالغلط 👀", text, "بكمّل", { cancelText: "بطلع" });
+    if (seatBack && Online.canRejoin() && !(linkRoom && Online.rejoinCode() !== linkRoom)) {
+      if (!(await comeBack(`كنت في غرفة ${Online.rejoinCode()}. تبي ترجع تكمل اللعب مع الشلة؟`))) Online.forgetSeat();
+    } else if (matchBack && Local.hasSession()) {
+      if (!(await comeBack("كانت عندك مباراة شغالة على هالجوال. تبي تكملها؟"))) Local.discard();
+    }
     // الرجوع تلقائياً للغرفة بعد تحديث الصفحة
     if (Online.canRejoin() && (!linkRoom || Online.rejoinCode() === linkRoom)) {
       ctrl = Online;

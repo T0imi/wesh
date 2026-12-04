@@ -35,12 +35,13 @@ WB.Local = (() => {
   const matchCh = "BroadcastChannel" in window ? new BroadcastChannel("wb-local") : null;
   if (matchCh) matchCh.onmessage = (e) => { if (e.data && e.data.ask && s) matchCh.postMessage({ open: true }); };
 
-  /** صفحة جديدة بدون مباراة: نرجع للنسخة الاحتياطية إذا ما فيه تبويب ثاني فاتحها */
+  /** صفحة جديدة بدون مباراة: نرجع للنسخة الاحتياطية إذا ما فيه تبويب ثاني فاتحها.
+      يرجّع true إذا رجّعناها (يعني اللعبة انسكّرت وانفتحت، مو مجرد تحديث) */
   async function recover() {
     try {
-      if (sessionStorage.getItem(SESSION_KEY)) return;
+      if (sessionStorage.getItem(SESSION_KEY)) return false;
       const b = JSON.parse(localStorage.getItem(BACKUP_KEY));
-      if (!b || Date.now() - b.at >= BACKUP_MS) return;
+      if (!b || Date.now() - b.at >= BACKUP_MS) return false;
       let open = false;
       if (matchCh) {
         const onReply = (e) => { if (e.data && e.data.open) open = true; };
@@ -49,8 +50,14 @@ WB.Local = (() => {
         await new Promise((r) => setTimeout(r, 250));
         matchCh.removeEventListener("message", onReply);
       }
-      if (!open) sessionStorage.setItem(SESSION_KEY, b.data);
+      if (!open) { sessionStorage.setItem(SESSION_KEY, b.data); return true; }
     } catch { /* تجاهل */ }
+    return false;
+  }
+
+  /** اللاعب اختار «بطلع»: ننسى المباراة المحفوظة */
+  function discard() {
+    try { sessionStorage.removeItem(SESSION_KEY); localStorage.removeItem(BACKUP_KEY); } catch { /* تجاهل */ }
   }
 
   function render() {
@@ -376,6 +383,7 @@ WB.Local = (() => {
 
     /** بعد تحديث الصفحة: نرجع لنفس المباراة بصمت */
     recover,
+    discard,
     hasSession: () => { const g = loadSession(); return !!(g && g.s && g.s.phase !== "win"); },
     restore() {
       const g = loadSession();
