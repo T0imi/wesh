@@ -118,7 +118,10 @@
           </div>
           ${tab === "new"
             ? `<button class="btn btn-soft btn-sm" data-resolve="${esc(w.wordId)}">تم ✓</button>`
-            : `<button class="btn btn-ghost btn-sm" data-reopen="${esc(w.wordId)}">رجّعها</button>`}
+            : `<div class="wr-actions">
+                 <button class="btn btn-ghost btn-sm" data-reopen="${esc(w.wordId)}">رجّعها</button>
+                 <button class="btn btn-ghost btn-sm btn-delete" data-delete="${esc(w.wordId)}" data-word="${esc(w.word)}">حذف</button>
+               </div>`}
         </div>
         <ul class="wr-list">
           ${w.items.map((r) => `
@@ -136,8 +139,21 @@
       </article>`).join("");
   }
 
-  /* ===== تم / رجّعها ===== */
+  /* ===== تم / رجّعها / حذف ===== */
   $("#cards").addEventListener("click", async (e) => {
+    // حذف نهائي: للبلاغات المحلولة بس، وبعد تأكيد
+    const del = e.target.closest("[data-delete]");
+    if (del) {
+      const wordId = del.dataset.delete;
+      const count = rows.filter((r) => r.word_id === wordId && r.resolved).length;
+      if (!window.confirm(`تحذف ${count === 1 ? "البلاغ" : `${count} بلاغات`} عن «${del.dataset.word}» نهائياً؟\nما تقدر ترجعه بعد الحذف.`)) return;
+      del.disabled = true;
+      const { error } = await db.from("word_reports").delete().eq("word_id", wordId).eq("resolved", true);
+      if (error) { del.disabled = false; $("#dashError").textContent = "ما قدرنا نحذف البلاغ، جرّب مرة ثانية."; return; }
+      rows = rows.filter((r) => !(r.word_id === wordId && r.resolved));
+      render();
+      return;
+    }
     const res = e.target.closest("[data-resolve]");
     const reo = e.target.closest("[data-reopen]");
     const btn = res || reo;

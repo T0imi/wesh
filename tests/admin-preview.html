@@ -81,7 +81,8 @@
     };
     const table = (name) => {
       const q = { select() { return q; }, order() { return q; }, limit() { return Promise.resolve({ data: fake[name], error: null }); },
-        update() { const r = { eq: () => r, then: (ok) => ok({ error: null }) }; return r; } };
+        update() { const r = { eq: () => r, then: (ok) => ok({ error: null }) }; return r; },
+        delete() { const r = { eq: () => r, then: (ok) => ok({ error: null }) }; return r; } };
       return q;
     };
     window.supabase = { createClient: () => ({

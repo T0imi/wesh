@@ -45,6 +45,9 @@ body.admin { min-height: 100dvh; }
   padding: 16px; display: grid; gap: 12px; animation: screenIn 0.35s var(--ease) backwards;
 }
 .wr-head { display: flex; align-items: flex-start; gap: 12px; }
+.wr-actions { display: flex; gap: 8px; flex: none; }
+.btn-delete { color: var(--danger); border-color: rgba(255,107,122,0.35); }
+.btn-delete:hover { background: rgba(255,107,122,0.12); }
 .wr-title { flex: 1; display: grid; gap: 6px; min-width: 0; }
 .wr-word { font-family: var(--font-art); font-weight: 400; font-size: 1.7rem; line-height: 1.2; }
 .wr-tags { display: flex; flex-wrap: wrap; gap: 6px; }
