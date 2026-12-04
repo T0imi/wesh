@@ -136,6 +136,15 @@ WB.Online = (() => {
           commit();
         }
         break;
+      case "seen": {
+        // جهاز الشارح يقول «هالكلمة انشافت»: ما تطلع لأحد ثاني بهالمباراة
+        const h = typeof a.h === "string" ? a.h.slice(0, 16) : "";
+        if (isEx && h && ["turn", "reveal", "play", "steal"].includes(s.phase)) {
+          s.burned = s.burned || [];
+          if (!s.burned.includes(h)) { s.burned.push(h); if (s.burned.length > 300) s.burned.shift(); commit(); }
+        }
+        break;
+      }
       case "reassign": {
         // النقطة راحت غلط: الشارح بس يصحّحها
         const r = s.lastResult;
@@ -209,8 +218,20 @@ WB.Online = (() => {
       const ti = st.teams.findIndex((t) => t.players.some((p) => p.id === me.id));
       if (ti !== -1 && me.team !== ti) { me.team = ti; tx.track(me); saveRoom(); }
     }
+    syncPlayed();
     if (autoTeam()) return;
     render();
+  }
+
+  /** كل جوال يحفظ عنده كلمات الشلة (تاريخ المضيف + كلمات هالمباراة)،
+      عشان لو صار شارح ما يطلّع كلمة انلعبت قبل، حتى في يوم ثاني */
+  let playedSig = "";
+  function syncPlayed() {
+    if (!st || !st.teams) return;
+    const sig = `${st.gameId}:${(st.usedWords || []).length}`;
+    if (sig === playedSig) return;
+    playedSig = sig;
+    Words.markUsedMany([...(st.history || []), ...(st.usedWords || [])]);
   }
 
   /* مهلة ٢٠ ثانية: إذا انطفى جوال لاعب أو قفل الشاشة، يبقى في الغرفة بعلامة «انقطع…»
@@ -282,13 +303,21 @@ WB.Online = (() => {
   }
 
   /* ================= الكلمة على جهاز الشارح ================= */
+  /** الكلمات الممنوعة بهالمباراة: اللي انلعبت، واللي انشافت عند شارح وانقطع (بصمات بس) */
+  const banned = (...more) => [...(st.usedWords || []), ...(st.burned || []), ...more];
+
+  /** نقول للمضيف «هالكلمة انشافت» (بصمتها بس، مو الكلمة): لو انقطع الشارح،
+      اللي بعده ياخذ كلمة ثانية أكيد، حتى لو قال لخوياه وش كانت */
+  const burn = (w) => act({ act: "seen", h: Words.hash(w.id) });
+
   function myWord() {
     const key = `${code}:${st.gameId}:${st.round}`;
     const saved = sGet(WORD_KEY);
     if (saved && saved.key === key) return saved.word;
-    const w = Words.pick(st.settings.categories, st.usedWords || []);
+    const w = Words.pick(st.settings.categories, banned());
     Words.markUsed(w.id);
     sSet(WORD_KEY, { key, word: w, skipped: false });
+    burn(w);
     return w;
   }
 
@@ -678,7 +707,8 @@ WB.Online = (() => {
       err.textContent = "";
       const { hostId, rev, settings } = st;
       st = Engine.create(teams, settings);
-      Object.assign(st, { hostId, rev, gameId: Engine.uid() });
+      // history: كلمات انلعبت قبل عند المضيف (أيام ومباريات سابقة)، كل الجوالات تتجنبها
+      Object.assign(st, { hostId, rev, gameId: Engine.uid(), history: Words.usedIds().slice(0, 300) });
       Engine.beginTurn(st);
       commit();
     },
@@ -689,8 +719,9 @@ WB.Online = (() => {
     skipWord() {
       if (!st || st.explainerId !== me.id || !["reveal", "play"].includes(st.phase) || skipUsed()) return;
       const current = myWord();
-      const next = Words.pick(st.settings.categories, [...(st.usedWords || []), current.id]);
+      const next = Words.pick(st.settings.categories, banned(current.id));
       Words.markUsed(next.id);
+      burn(next);
       const prev = sGet(WORD_KEY) || {};
       sSet(WORD_KEY, { key: `${code}:${st.gameId}:${st.round}`, word: next, skipped: true, reports: prev.reports || 0 });
       Sound.play("reveal");
@@ -706,8 +737,9 @@ WB.Online = (() => {
       const key = `${code}:${st.gameId}:${st.round}`;
       const prev = sGet(WORD_KEY) || {};
       const bad = myWord();
-      const next = Words.pick(st.settings.categories, [...(st.usedWords || []), bad.id]);
+      const next = Words.pick(st.settings.categories, banned(bad.id));
       Words.markUsed(next.id);
+      burn(next);
       sSet(WORD_KEY, { key, word: next, skipped: !!prev.skipped, reports: (prev.reports || 0) + 1 });
       UI.setReport(true, reportsLeft());
       UI.swapWord(next, st.phase);
@@ -757,7 +789,10 @@ WB.Online = (() => {
       me, roster: roster.map((r) => ({ id: r.id, name: r.name, team: r.team, host: r.host })),
       phase: st && st.phase, explainerId: st && st.explainerId,
       players: st && st.teams ? st.teams.map((t) => t.players.map((p) => ({ name: p.name, off: !!p.off }))) : null,
-      offlineSince
+      offlineSince,
+      burned: st && st.burned ? st.burned.length : 0,
+      history: st && st.history ? st.history.length : 0,
+      usedWords: st && st.usedWords ? st.usedWords.length : 0
     }),
     /** للتشخيص: يجرّب «رجوع الجوال من القفل» (يفتح اتصال جديد ويطلب آخر حالة) */
     _wake: () => tx && tx.wake && tx.wake(),

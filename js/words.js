@@ -199,43 +199,63 @@ WB.Words = (() => {
 
   const rand = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
-  /** توزيع عادل: فئة عشوائية، ثم مستوى عشوائي، ثم كلمة ما طلعت قبل.
-      إذا خلصت كلمات مستوى في فئة، نبدأ له دورة جديدة.
-      exclude: معرّفات إضافية لا تُختار (مثل الكلمات المستخدمة في الغرفة). */
+  /** بصمة قصيرة للكلمة (عشان نقول للمضيف «هالكلمة انشافت» بدون ما نرسل الكلمة نفسها) */
+  function hash(id) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    return "h" + (h >>> 0).toString(36);
+  }
+
+  /** نختار كلمة ما طلعت قبل.
+      - ما تتكرر أي كلمة لين تخلص كل كلمات البنك (بعدها نبدأ دورة جديدة).
+      - التنويع: فئة عشوائية من الفئات اللي باقي فيها كلمات، ثم مستوى، ثم كلمة.
+      exclude: كلمات ممنوعة بهالمباراة (معرّفات أو بصمات): اللي انلعبت، واللي انشافت وانقطع صاحبها. */
   function pick(categoryIds, exclude = []) {
     // الكلمات اللي بلّغ عنها هالجهاز ما تطلع أبداً
     const hidden = new Set(WB.Reports ? WB.Reports.hiddenIds() : []);
-    const idsOf = (c, lv) => (c[lv] || []).map((_, i) => `${c.id}:${lv}:${i}`).filter((id) => !hidden.has(id));
-    const levelsOf = (c) => LEVEL_IDS.filter((lv) => idsOf(c, lv).length);
-
     const cats = WB.CATEGORIES.filter((c) => categoryIds.includes(c.id));
-    const pool = (cats.length ? cats : WB.CATEGORIES).filter((c) => levelsOf(c).length);
-    const cat = rand(pool.length ? pool : WB.CATEGORIES);
-    const level = rand(levelsOf(cat).length ? levelsOf(cat) : LEVEL_IDS.filter((lv) => (cat[lv] || []).length));
-    const ids = idsOf(cat, level).length ? idsOf(cat, level) : cat[level].map((_, i) => `${cat.id}:${level}:${i}`);
+    const pool = [];
+    (cats.length ? cats : WB.CATEGORIES).forEach((c) => LEVEL_IDS.forEach((lv) => (c[lv] || []).forEach((_, i) => {
+      const id = `${c.id}:${lv}:${i}`;
+      if (!hidden.has(id)) pool.push(id);
+    })));
+    if (!pool.length) WB.CATEGORIES.forEach((c) => LEVEL_IDS.forEach((lv) => (c[lv] || []).forEach((_, i) => pool.push(`${c.id}:${lv}:${i}`))));
 
-    const used = loadUsed();
     const ex = new Set(exclude);
-    let left = ids.filter((id) => !used.has(id) && !ex.has(id));
+    const banned = (id) => ex.has(id) || ex.has(hash(id));
+    const used = loadUsed();
+    let left = pool.filter((id) => !used.has(id) && !banned(id));
     if (!left.length) {
-      ids.forEach((id) => used.delete(id));
+      // خلصت كل الكلمات: دورة جديدة (بس اللي انلعبت بهالمباراة تبقى ممنوعة)
+      pool.forEach((id) => used.delete(id));
       saveUsed(used);
-      left = ids.filter((id) => !ex.has(id));
-      if (!left.length) left = ids;
+      left = pool.filter((id) => !banned(id));
+      if (!left.length) left = pool;
     }
-    return byId.get(rand(left));
+    // فئة عشوائية ← مستوى عشوائي ← كلمة، من الباقي بس
+    const catOf = (id) => id.slice(0, id.indexOf(":"));
+    const cat = rand([...new Set(left.map(catOf))]);
+    const inCat = left.filter((id) => catOf(id) === cat);
+    const level = rand([...new Set(inCat.map((id) => id.split(":")[1]))]);
+    return byId.get(rand(inCat.filter((id) => id.split(":")[1] === level)));
   }
 
-  function markUsed(id) {
-    if (!byId.has(id)) return;
+  function markUsed(id) { markUsedMany([id]); }
+
+  /** نسجّل عدة كلمات إنها انلعبت (مثلاً تاريخ الشلة اللي يرسله المضيف) */
+  function markUsedMany(ids) {
     const used = loadUsed();
-    used.add(id);
-    saveUsed(used);
+    let changed = false;
+    for (const id of ids || []) if (byId.has(id) && !used.has(id)) { used.add(id); changed = true; }
+    if (changed) saveUsed(used);
   }
+
+  /** الكلمات اللي انلعبت على هالجهاز (من الأحدث للأقدم تقريباً) */
+  function usedIds() { return [...loadUsed()].reverse(); }
 
   function reset() { saveUsed(new Set()); }
   function get(id) { return byId.get(id) || null; }
   function count() { return byId.size; }
 
-  return { pick, markUsed, reset, get, count };
+  return { pick, markUsed, markUsedMany, usedIds, hash, reset, get, count };
 })();
