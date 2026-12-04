@@ -246,7 +246,7 @@ WB.App = (() => {
     "share-site": () => shareLink(WB.Share.siteUrl(), "سهّل الكلمة لفريقك… وتفنّن بالشرح بدون صوت 🤫 تعالوا نلعب «وش الكلمة؟»"),
     "share-room": () => {
       const code = Online.code();
-      if (code) shareLink(WB.Share.roomUrl(code), `ادخل غرفتي في «وِش الكلمة؟»، الرمز: ${code}`);
+      if (code) shareLink(WB.Share.roomUrl(code), `ادخل غرفتي في «وش الكلمة؟»، الرمز: ${code}`);
     },
     "copy-code": async () => {
       const code = Online.code();
