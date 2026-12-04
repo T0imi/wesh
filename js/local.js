@@ -7,41 +7,50 @@ WB.Local = (() => {
   let s = null;      // حالة المباراة
   let word = null;   // الكلمة الحالية (محلياً فقط)
 
-  // المباراة تنحفظ للتبويب المفتوح بس (sessionStorage):
-  // تحديث الصفحة يرجّعك لنفس المباراة، وإغلاق المتصفح أو الخروج ينهيها نهائياً.
+  // المباراة تنحفظ للتبويب المفتوح (sessionStorage): تحديث الصفحة يرجّعك لها، والخروج ينهيها.
+  // ولو انسكّر المتصفح أو التطبيق كامل (سحبته لفوق)، فيه نسخة احتياطية ٦ ساعات في localStorage
+  // ترجّعك لنفس المباراة، إلا إذا فيه تبويب ثاني فاتح نفس المباراة (recover تحت).
   // نمسح أي مباراة محفوظة دائمة من النسخ القديمة.
   Store.clearGame();
   const SESSION_KEY = "wb.localMatch";
-  // في التطبيق المثبّت: الآيفون ممكن يسكّر التطبيق بالخلفية (مثلاً وأنت فاتح واتساب)
-  // وينمسح sessionStorage، فنحفظ نسخة احتياطية ٦ ساعات عشان ما تضيع المباراة
-  const STANDALONE = (() => {
-    try { return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true; }
-    catch { return false; }
-  })();
   const BACKUP_KEY = "wb.backup.localMatch";
   const BACKUP_MS = 6 * 60 * 60 * 1000;
   function save() {
     try {
       if (!s || s.phase === "win") {
         sessionStorage.removeItem(SESSION_KEY);
-        if (STANDALONE) localStorage.removeItem(BACKUP_KEY);
+        localStorage.removeItem(BACKUP_KEY);
       } else {
         const data = JSON.stringify({ s, word });
         sessionStorage.setItem(SESSION_KEY, data);
-        if (STANDALONE) localStorage.setItem(BACKUP_KEY, JSON.stringify({ data, at: Date.now() }));
+        localStorage.setItem(BACKUP_KEY, JSON.stringify({ data, at: Date.now() }));
       }
     } catch { /* تجاهل */ }
   }
   function loadSession() {
+    try { return JSON.parse(sessionStorage.getItem(SESSION_KEY)); } catch { return null; }
+  }
+
+  // التبويبات اللي فيها مباراة شغالة ترد على «أحد فاتح المباراة؟»
+  const matchCh = "BroadcastChannel" in window ? new BroadcastChannel("wb-local") : null;
+  if (matchCh) matchCh.onmessage = (e) => { if (e.data && e.data.ask && s) matchCh.postMessage({ open: true }); };
+
+  /** صفحة جديدة بدون مباراة: نرجع للنسخة الاحتياطية إذا ما فيه تبويب ثاني فاتحها */
+  async function recover() {
     try {
-      const v = sessionStorage.getItem(SESSION_KEY);
-      if (v) return JSON.parse(v);
-      if (STANDALONE) {
-        const b = JSON.parse(localStorage.getItem(BACKUP_KEY));
-        if (b && Date.now() - b.at < BACKUP_MS) return JSON.parse(b.data);
+      if (sessionStorage.getItem(SESSION_KEY)) return;
+      const b = JSON.parse(localStorage.getItem(BACKUP_KEY));
+      if (!b || Date.now() - b.at >= BACKUP_MS) return;
+      let open = false;
+      if (matchCh) {
+        const onReply = (e) => { if (e.data && e.data.open) open = true; };
+        matchCh.addEventListener("message", onReply);
+        matchCh.postMessage({ ask: true });
+        await new Promise((r) => setTimeout(r, 250));
+        matchCh.removeEventListener("message", onReply);
       }
+      if (!open) sessionStorage.setItem(SESSION_KEY, b.data);
     } catch { /* تجاهل */ }
-    return null;
   }
 
   function render() {
@@ -366,6 +375,7 @@ WB.Local = (() => {
     render,
 
     /** بعد تحديث الصفحة: نرجع لنفس المباراة بصمت */
+    recover,
     hasSession: () => { const g = loadSession(); return !!(g && g.s && g.s.phase !== "win"); },
     restore() {
       const g = loadSession();

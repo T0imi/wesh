@@ -12,36 +12,71 @@ WB.Online = (() => {
 
   /* المقعد في الغرفة (رقم اللاعب، والغرفة، وكلمة الشارح) محفوظ في sessionStorage:
      يبقى بعد التحديث، وكل تبويب له لاعب مستقل.
-     بس في التطبيق المثبّت على الآيفون، sessionStorage ينمسح إذا سكّر اللاعب التطبيق
-     من قائمة التطبيقات، فيرجع كأنه لاعب جديد. عشان كذا في التطبيق المثبّت بس
-     نحفظ نسخة احتياطية في localStorage لمدة ٦ ساعات (ما فيه تبويبات هناك تتلخبط). */
-  const STANDALONE = (() => {
-    try { return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true; }
-    catch { return false; }
-  })();
-  const BACKUP_KEYS = ["wb.clientId", ROOM_KEY, WORD_KEY];
+     بس إذا انسكّر المتصفح أو التطبيق كامل (سحبته لفوق من قائمة التطبيقات)، sessionStorage
+     ينمسح ويرجع اللاعب كأنه جديد. عشان كذا نحفظ نسخة احتياطية في localStorage (٦ ساعات).
+     ولما تنفتح صفحة جديدة بدون مقعد، تسأل التبويبات الثانية: «أحد يستخدم هالمقعد؟»
+     إذا أحد رد، تبدأ لاعب جديد (عشان تبويبين ما يصيرون نفس اللاعب). وإذا ما أحد رد،
+     ترجع لمقعدها القديم (recoverSeat تحت). */
+  // النسخة الاحتياطية «حزمة وحدة»: رقم اللاعب + الغرفة + كلمة الشارح، وتنحفظ بس وهو داخل غرفة
+  // (عشان ما يختلط رقم لاعب بغرفة لاعب ثاني لو فيه أكثر من تبويب)
+  const SEAT_BACKUP = "wb.backup.seat";
   const BACKUP_MS = 6 * 60 * 60 * 1000;
-  if (STANDALONE) {
-    for (const k of BACKUP_KEYS) {
-      try {
-        if (sessionStorage.getItem(k) !== null) continue;
-        const b = JSON.parse(localStorage.getItem("wb.backup." + k));
-        if (b && Date.now() - b.at < BACKUP_MS && b.v != null) sessionStorage.setItem(k, JSON.stringify(b.v));
-      } catch { /* تجاهل */ }
-    }
-  }
+  const readSeatBackup = () => {
+    try {
+      const b = JSON.parse(localStorage.getItem(SEAT_BACKUP));
+      return b && b.clientId && b.room && Date.now() - b.at < BACKUP_MS ? b : null;
+    } catch { return null; }
+  };
 
   const sGet = (k) => { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } };
   const sSet = (k, v) => {
     try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* تجاهل */ }
-    if (STANDALONE && BACKUP_KEYS.includes(k)) {
-      try { v == null ? localStorage.removeItem("wb.backup." + k) : localStorage.setItem("wb.backup." + k, JSON.stringify({ v, at: Date.now() })); } catch { /* تجاهل */ }
+    if ((k === ROOM_KEY || k === WORD_KEY) && seatReady) {
+      try {
+        const room = sGet(ROOM_KEY);
+        if (room) localStorage.setItem(SEAT_BACKUP, JSON.stringify({ clientId: myId, room, word: sGet(WORD_KEY), at: Date.now() }));
+        else localStorage.removeItem(SEAT_BACKUP); // طلع من الغرفة: ما فيه شي نرجع له
+      } catch { /* تجاهل */ }
     }
   };
 
   // معرّف لكل تبويب/جهاز (يبقى بعد التحديث)
-  const myId = sGet("wb.clientId") || Engine.uid() + Engine.uid();
-  sSet("wb.clientId", myId);
+  let seatReady = !!sGet("wb.clientId");      // ما نكتب على النسخة الاحتياطية قبل ما نقرر نرجع لها
+  let myId = sGet("wb.clientId") || Engine.uid() + Engine.uid();
+  if (seatReady) sSet("wb.clientId", myId);
+  // نقرأ الحزمة مرة وحدة وقت التحميل (قبل ما أي شي يكتب عليها)
+  const seatAtLoad = seatReady ? null : readSeatBackup();
+
+  // التبويبات المفتوحة ترد على «أحد يستخدم هالمقعد؟»
+  const seatCh = "BroadcastChannel" in window ? new BroadcastChannel("wb-seat") : null;
+  if (seatCh) seatCh.onmessage = (e) => {
+    const m = e.data || {};
+    if (m.ask && seatReady && m.ask === myId) seatCh.postMessage({ taken: m.ask });
+  };
+
+  /** صفحة جديدة بدون مقعد (بعد ما انسكّر المتصفح/التطبيق): نرجع للمقعد القديم
+      إذا ما فيه تبويب ثاني يستخدمه */
+  async function recoverSeat() {
+    if (seatReady) return;
+    const seat = seatAtLoad;
+    let taken = false;
+    if (seat && seatCh) {
+      const onReply = (e) => { if (e.data && e.data.taken === seat.clientId) taken = true; };
+      seatCh.addEventListener("message", onReply);
+      seatCh.postMessage({ ask: seat.clientId });
+      await new Promise((r) => setTimeout(r, 250));
+      seatCh.removeEventListener("message", onReply);
+    }
+    if (seat && !taken) {
+      myId = seat.clientId;
+      try {
+        sessionStorage.setItem(ROOM_KEY, JSON.stringify(seat.room));
+        if (seat.word) sessionStorage.setItem(WORD_KEY, JSON.stringify(seat.word));
+      } catch { /* تجاهل */ }
+    }
+    seatReady = true;
+    sSet("wb.clientId", myId);
+  }
 
   let me = null;          // {id, name, team, host}
   let code = null;
@@ -686,6 +721,7 @@ WB.Online = (() => {
       await startJoin(c, name, null, false);
     },
 
+    recoverSeat,
     canRejoin: () => !!sGet(ROOM_KEY),
     rejoinCode: () => (sGet(ROOM_KEY) || {}).code || "",
 

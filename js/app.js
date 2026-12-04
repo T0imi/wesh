@@ -390,6 +390,8 @@ WB.App = (() => {
     refreshHome();
     UI.show("home");
     const linkRoom = WB.Share.takeRoomFromUrl();
+    // بعد ما انسكّر المتصفح أو التطبيق: نرجع لمقعدنا القديم (إذا ما فيه تبويب ثاني ماخذه)
+    await Promise.all([Online.recoverSeat(), Local.recover()]);
     // الرجوع تلقائياً للغرفة بعد تحديث الصفحة
     if (Online.canRejoin() && (!linkRoom || Online.rejoinCode() === linkRoom)) {
       ctrl = Online;
