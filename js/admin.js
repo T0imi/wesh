@@ -90,19 +90,26 @@
   }
 
   function render() {
-    const open = rows.filter((r) => !r.resolved);
-    const done = rows.filter((r) => r.resolved);
+    // اللي في السلة (deleted_at فيه وقت) ما ينحسب مع الجديدة ولا المحلولة
+    const live = rows.filter((r) => !r.deleted_at);
+    const open = live.filter((r) => !r.resolved);
+    const done = live.filter((r) => r.resolved);
+    const trash = rows.filter((r) => r.deleted_at);
     $("#statNew").textContent = ar(open.length);
     $("#statWords").textContent = ar(new Set(open.map((r) => r.word_id)).size);
     $("#statDone").textContent = ar(done.length);
     $("#reportsBadge").hidden = !open.length;
     $("#reportsBadge").textContent = ar(open.length);
+    $("#trashCount").hidden = !trash.length;
+    $("#trashCount").textContent = ar(trash.length);
+    $("#emptyTrashBtn").hidden = tab !== "trash" || !trash.length;
 
     const q = $("#search").value.trim();
-    const list = (tab === "new" ? open : done).filter((r) => !q || (r.word || "").includes(q));
+    const list = (tab === "new" ? open : tab === "done" ? done : trash).filter((r) => !q || (r.word || "").includes(q));
     const g = groups(list);
     if (!g.length) {
-      $("#cards").innerHTML = `<p class="empty">${q ? "ما فيه نتائج لهالبحث." : tab === "new" ? "ما فيه بلاغات جديدة. كل شي تمام 👌" : "ما فيه بلاغات محلولة للحين."}</p>`;
+      const emptyText = { new: "ما فيه بلاغات جديدة. كل شي تمام 👌", done: "ما فيه بلاغات محلولة للحين.", trash: "السلة فاضية 🗑️" }[tab];
+      $("#cards").innerHTML = `<p class="empty">${q ? "ما فيه نتائج لهالبحث." : emptyText}</p>`;
       return;
     }
     $("#cards").innerHTML = g.map((w) => `
@@ -118,10 +125,15 @@
           </div>
           ${tab === "new"
             ? `<button class="btn btn-soft btn-sm" data-resolve="${esc(w.wordId)}">تم ✓</button>`
-            : `<div class="wr-actions">
-                 <button class="btn btn-ghost btn-sm" data-reopen="${esc(w.wordId)}">رجّعها</button>
-                 <button class="btn btn-ghost btn-sm btn-delete" data-delete="${esc(w.wordId)}" data-word="${esc(w.word)}">حذف</button>
-               </div>`}
+            : tab === "done"
+              ? `<div class="wr-actions">
+                   <button class="btn btn-ghost btn-sm" data-reopen="${esc(w.wordId)}">رجّعها</button>
+                   <button class="btn btn-ghost btn-sm btn-delete" data-trash="${esc(w.wordId)}">حذف</button>
+                 </div>`
+              : `<div class="wr-actions">
+                   <button class="btn btn-ghost btn-sm" data-restore="${esc(w.wordId)}">استرجاع</button>
+                   <button class="btn btn-ghost btn-sm btn-delete" data-purge="${esc(w.wordId)}" data-word="${esc(w.word)}">حذف نهائي</button>
+                 </div>`}
         </div>
         <ul class="wr-list">
           ${w.items.map((r) => `
@@ -139,30 +151,57 @@
       </article>`).join("");
   }
 
+  /* ===== سلة المحذوفات =====
+     «حذف» من المحلولة ← تروح للسلة (نقدر نسترجعها).
+     من السلة: «استرجاع» ← ترجع للمحلولة، و«حذف نهائي» ← تنمسح من قاعدة البيانات. */
+  const NEED_SQL = "ما قدرنا ننقلها للسلة. تأكد إنك شغّلت ملف word_reports_trash.sql في Supabase.";
+
+  async function moveToTrash(btn, wordId, back) {
+    btn.disabled = true;
+    const stamp = back ? null : new Date().toISOString();
+    let qy = db.from("word_reports").update({ deleted_at: stamp }).eq("word_id", wordId).eq("resolved", true);
+    qy = back ? qy.not("deleted_at", "is", null) : qy.is("deleted_at", null);
+    const { error } = await qy;
+    if (error) { btn.disabled = false; $("#dashError").textContent = back ? "ما قدرنا نسترجعها، جرّب مرة ثانية." : NEED_SQL; return; }
+    rows.forEach((r) => { if (r.word_id === wordId && r.resolved && !!r.deleted_at === !!back) r.deleted_at = stamp; });
+    render();
+  }
+
+  async function purge(ids, label, btn) {
+    const count = rows.filter((r) => r.deleted_at && ids.includes(r.word_id)).length;
+    if (!count) return;
+    if (!window.confirm(`${label} (${ar(count)} ${count === 1 ? "بلاغ" : "بلاغات"}) نهائياً؟\nما تقدر ترجعها بعد الحذف.`)) return;
+    btn.disabled = true;
+    const { error } = await db.from("word_reports").delete().in("word_id", ids).not("deleted_at", "is", null);
+    if (error) { btn.disabled = false; $("#dashError").textContent = "ما قدرنا نحذفها، جرّب مرة ثانية."; return; }
+    rows = rows.filter((r) => !(r.deleted_at && ids.includes(r.word_id)));
+    render();
+  }
+
+  $("#emptyTrashBtn").addEventListener("click", (e) => {
+    const ids = [...new Set(rows.filter((r) => r.deleted_at).map((r) => r.word_id))];
+    purge(ids, "تفرّغ السلة كاملة", e.currentTarget);
+  });
+
   /* ===== تم / رجّعها / حذف ===== */
   $("#cards").addEventListener("click", async (e) => {
-    // حذف نهائي: للبلاغات المحلولة بس، وبعد تأكيد
-    const del = e.target.closest("[data-delete]");
-    if (del) {
-      const wordId = del.dataset.delete;
-      const count = rows.filter((r) => r.word_id === wordId && r.resolved).length;
-      if (!window.confirm(`تحذف ${count === 1 ? "البلاغ" : `${count} بلاغات`} عن «${del.dataset.word}» نهائياً؟\nما تقدر ترجعه بعد الحذف.`)) return;
-      del.disabled = true;
-      const { error } = await db.from("word_reports").delete().eq("word_id", wordId).eq("resolved", true);
-      if (error) { del.disabled = false; $("#dashError").textContent = "ما قدرنا نحذف البلاغ، جرّب مرة ثانية."; return; }
-      rows = rows.filter((r) => !(r.word_id === wordId && r.resolved));
-      render();
-      return;
-    }
+    $("#dashError").textContent = "";
+    const toTrash = e.target.closest("[data-trash]");
+    if (toTrash) return moveToTrash(toTrash, toTrash.dataset.trash, false);
+    const restore = e.target.closest("[data-restore]");
+    if (restore) return moveToTrash(restore, restore.dataset.restore, true);
+    const p = e.target.closest("[data-purge]");
+    if (p) return purge([p.dataset.purge], `تحذف بلاغات «${p.dataset.word}»`, p);
     const res = e.target.closest("[data-resolve]");
     const reo = e.target.closest("[data-reopen]");
     const btn = res || reo;
     if (!btn) return;
     btn.disabled = true;
     const wordId = btn.dataset.resolve || btn.dataset.reopen;
-    const { error } = await db.from("word_reports").update({ resolved: !!res }).eq("word_id", wordId).eq("resolved", !res);
+    // ما نلمس اللي في السلة (deleted_at فيه وقت)
+    const { error } = await db.from("word_reports").update({ resolved: !!res }).eq("word_id", wordId).eq("resolved", !res).is("deleted_at", null);
     if (error) { btn.disabled = false; $("#dashError").textContent = "ما قدرنا نحدّث البلاغ، جرّب مرة ثانية."; return; }
-    rows.forEach((r) => { if (r.word_id === wordId) r.resolved = !!res; });
+    rows.forEach((r) => { if (r.word_id === wordId && !r.deleted_at) r.resolved = !!res; });
     render();
   });
 

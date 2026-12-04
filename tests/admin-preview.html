@@ -37,9 +37,11 @@
           <div class="tabs" role="tablist">
             <button class="tab" role="tab" data-tab="new" aria-selected="true">جديدة</button>
             <button class="tab" role="tab" data-tab="done" aria-selected="false">محلولة</button>
+            <button class="tab" role="tab" data-tab="trash" aria-selected="false">المحذوفات <span class="tab-count" id="trashCount" hidden></span></button>
           </div>
           <input type="search" id="search" placeholder="ابحث عن كلمة…" aria-label="بحث" />
           <button class="btn btn-ghost btn-sm" id="refreshBtn">تحديث</button>
+          <button class="btn btn-ghost btn-sm btn-delete" id="emptyTrashBtn" hidden>إفراغ السلة</button>
         </div>
         <p class="form-error" id="dashError"></p>
         <div id="cards" class="cards"></div>
@@ -81,8 +83,8 @@
     };
     const table = (name) => {
       const q = { select() { return q; }, order() { return q; }, limit() { return Promise.resolve({ data: fake[name], error: null }); },
-        update() { const r = { eq: () => r, then: (ok) => ok({ error: null }) }; return r; },
-        delete() { const r = { eq: () => r, then: (ok) => ok({ error: null }) }; return r; } };
+        update() { const r = { eq: () => r, is: () => r, not: () => r, in: () => r, then: (ok) => ok({ error: null }) }; return r; },
+        delete() { const r = { eq: () => r, is: () => r, not: () => r, in: () => r, then: (ok) => ok({ error: null }) }; return r; } };
       return q;
     };
     window.supabase = { createClient: () => ({

@@ -32,6 +32,8 @@ body.admin { min-height: 100dvh; }
 .tabs { display: flex; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 4px; }
 .tab { border: 0; background: transparent; color: var(--muted); padding: 8px 16px; border-radius: 10px; font-weight: 600; }
 .tab[aria-selected="true"] { background: var(--surface-3); color: var(--text); }
+.tab-count { margin-inline-start: 4px; padding: 0 6px; border-radius: 99px; font-size: 0.72rem; background: var(--surface-2); color: var(--muted); }
+.tab-count[hidden] { display: none; }
 #search {
   flex: 1; min-width: 160px; min-height: 42px; padding: 8px 14px;
   background: var(--bg-2); border: 1px solid var(--line-2); border-radius: var(--r); outline: none;

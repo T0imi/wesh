@@ -17,7 +17,8 @@ create table if not exists public.word_reports (
   room_code   text,                          -- رمز الغرفة (أونلاين)
   device_id   text,                          -- رقم جهاز عشوائي
   created_at  timestamptz not null default now(),
-  resolved    boolean not null default false -- خلّصت منه ولا لا
+  resolved    boolean not null default false, -- خلّصت منه ولا لا
+  deleted_at  timestamptz                     -- في سلة المحذوفات (فاضي = لا)
 );
 
 -- ٢) نشغّل الحماية على مستوى الأسطر: بدونها أي أحد يقرا كل شي
@@ -36,6 +37,7 @@ create policy reports_insert_public on public.word_reports
   with check (
     reason in ('spelling', 'unclear', 'duplicate', 'inappropriate', 'other')
     and resolved = false
+    and deleted_at is null
     and char_length(word) between 1 and 80
     and char_length(word_id) between 1 and 80
     and (details   is null or char_length(details)   <= 200)
