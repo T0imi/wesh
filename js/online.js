@@ -10,8 +10,34 @@ WB.Online = (() => {
   const ROOM_KEY = "wb.room";
   const WORD_KEY = "wb.myWord";
 
+  /* المقعد في الغرفة (رقم اللاعب، والغرفة، وكلمة الشارح) محفوظ في sessionStorage:
+     يبقى بعد التحديث، وكل تبويب له لاعب مستقل.
+     بس في التطبيق المثبّت على الآيفون، sessionStorage ينمسح إذا سكّر اللاعب التطبيق
+     من قائمة التطبيقات، فيرجع كأنه لاعب جديد. عشان كذا في التطبيق المثبّت بس
+     نحفظ نسخة احتياطية في localStorage لمدة ٦ ساعات (ما فيه تبويبات هناك تتلخبط). */
+  const STANDALONE = (() => {
+    try { return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true; }
+    catch { return false; }
+  })();
+  const BACKUP_KEYS = ["wb.clientId", ROOM_KEY, WORD_KEY];
+  const BACKUP_MS = 6 * 60 * 60 * 1000;
+  if (STANDALONE) {
+    for (const k of BACKUP_KEYS) {
+      try {
+        if (sessionStorage.getItem(k) !== null) continue;
+        const b = JSON.parse(localStorage.getItem("wb.backup." + k));
+        if (b && Date.now() - b.at < BACKUP_MS && b.v != null) sessionStorage.setItem(k, JSON.stringify(b.v));
+      } catch { /* تجاهل */ }
+    }
+  }
+
   const sGet = (k) => { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } };
-  const sSet = (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* تجاهل */ } };
+  const sSet = (k, v) => {
+    try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* تجاهل */ }
+    if (STANDALONE && BACKUP_KEYS.includes(k)) {
+      try { v == null ? localStorage.removeItem("wb.backup." + k) : localStorage.setItem("wb.backup." + k, JSON.stringify({ v, at: Date.now() })); } catch { /* تجاهل */ }
+    }
+  };
 
   // معرّف لكل تبويب/جهاز (يبقى بعد التحديث)
   const myId = sGet("wb.clientId") || Engine.uid() + Engine.uid();

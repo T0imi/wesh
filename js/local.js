@@ -12,14 +12,36 @@ WB.Local = (() => {
   // نمسح أي مباراة محفوظة دائمة من النسخ القديمة.
   Store.clearGame();
   const SESSION_KEY = "wb.localMatch";
+  // في التطبيق المثبّت: الآيفون ممكن يسكّر التطبيق بالخلفية (مثلاً وأنت فاتح واتساب)
+  // وينمسح sessionStorage، فنحفظ نسخة احتياطية ٦ ساعات عشان ما تضيع المباراة
+  const STANDALONE = (() => {
+    try { return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true; }
+    catch { return false; }
+  })();
+  const BACKUP_KEY = "wb.backup.localMatch";
+  const BACKUP_MS = 6 * 60 * 60 * 1000;
   function save() {
     try {
-      if (!s || s.phase === "win") sessionStorage.removeItem(SESSION_KEY);
-      else sessionStorage.setItem(SESSION_KEY, JSON.stringify({ s, word }));
+      if (!s || s.phase === "win") {
+        sessionStorage.removeItem(SESSION_KEY);
+        if (STANDALONE) localStorage.removeItem(BACKUP_KEY);
+      } else {
+        const data = JSON.stringify({ s, word });
+        sessionStorage.setItem(SESSION_KEY, data);
+        if (STANDALONE) localStorage.setItem(BACKUP_KEY, JSON.stringify({ data, at: Date.now() }));
+      }
     } catch { /* تجاهل */ }
   }
   function loadSession() {
-    try { return JSON.parse(sessionStorage.getItem(SESSION_KEY)); } catch { return null; }
+    try {
+      const v = sessionStorage.getItem(SESSION_KEY);
+      if (v) return JSON.parse(v);
+      if (STANDALONE) {
+        const b = JSON.parse(localStorage.getItem(BACKUP_KEY));
+        if (b && Date.now() - b.at < BACKUP_MS) return JSON.parse(b.data);
+      }
+    } catch { /* تجاهل */ }
+    return null;
   }
 
   function render() {

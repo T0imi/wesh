@@ -11,19 +11,34 @@
 
 ## هيكل المشروع
 
+> الشرح الكامل للمشروع من الألف للياء: [docs/project-guide.md](docs/project-guide.md)
+
 ```
-index.html        كل الشاشات (البداية، الإعداد، الطريقة، الدور، الكلمة، اللعب، النتيجة، الفوز، الإعدادات)
-css/style.css     التصميم (Dark Mode، RTL، متجاوب)
-js/config.js      بيانات ربط Supabase
-js/words.js       بنك الكلمات حسب الفئات + اختيار بدون تكرار
-js/store.js       حفظ الإعدادات والفرق والمباراة في المتصفح
-js/sound.js       المؤثرات الصوتية (Web Audio) والاهتزاز
-js/engine.js      منطق المباراة: اختيار الشارح، النقاط، الفوز
-js/ui.js          عرض الشاشات والمؤقت ولوحة النقاط
-js/local.js       وضع الجهاز الواحد
-js/transport.js   طبقة الاتصال (Supabase Realtime أو تبويبات المتصفح للتجربة)
-js/online.js      وضع الجوالات المتعددة (الغرف والمزامنة)
-js/app.js         ربط الأزرار والتنقل
+index.html          كل شاشات اللعبة (صفحة وحدة)
+admin.html          لوحة الإدارة (البلاغات والرسائل)
+manifest.webmanifest  تثبيت اللعبة كتطبيق
+css/style.css       تصميم اللعبة   ·   css/admin.css تصميم لوحة الإدارة
+js/config.js        بيانات ربط Supabase
+js/words.js         بنك الكلمات (٦٥٦) + اختيار بدون تكرار
+js/store.js         حفظ الإعدادات والفرق في المتصفح
+js/sound.js         الأصوات والاهتزاز
+js/wakelock.js      الشاشة ما تطفي وقت اللعب
+js/engine.js        قوانين المباراة: الشارح، النقاط، السرقة، الفوز، لوحة النقاط
+js/ui.js            رسم الشاشات والمؤقت ولوحة النقاط
+js/local.js         وضع الجهاز الواحد
+js/transport.js     الاتصال بين الجوالات (Supabase Realtime)
+js/online.js        وضع الأونلاين (الغرف، المضيف، المزامنة)
+js/share.js         المشاركة والـ QR
+js/reports.js       بلاغات الكلمات
+js/contact.js       «تواصل معنا» و«مراجعاتي»   ·   js/contact-ui.js شاشتها
+js/install.js       «نزّلها كتطبيق»
+js/dust.js          الغبار المتحرك بالخلفية
+js/app.js           ربط الأزرار والتنقل
+js/admin.js         لوحة الإدارة: البلاغات   ·   js/admin-messages.js الرسائل
+supabase/*.sql      جداول قاعدة البيانات وحمايتها
+tools/              أدوات (رفع رقم النسخة، تطبيق مراجعة الكلمات، الأيقونة)
+tests/              اختبارات (node tests/words.test.js …)
+root-site/          الصفحة الرئيسية t0imi.github.io (مستودع منفصل)
 ```
 
 ## تفعيل اللعب من الجوالات (Supabase)
@@ -37,7 +52,7 @@ js/app.js         ربط الأزرار والتنقل
      SUPABASE_ANON_KEY: "eyJ..."
    };
    ```
-4. لا تحتاج أي جداول أو SQL: اللعبة تستخدم **Realtime Broadcast + Presence** فقط. تأكد أن خيار
+4. اللعب نفسه ما يحتاج جداول: يستخدم **Realtime Broadcast + Presence** فقط (الجداول للبلاغات والرسائل بس، شوف تحت). تأكد أن خيار
    *Realtime → Allow public access* مفعّل (وهو الافتراضي).
 
 بدون هذه البيانات يشتغل **وضع التجربة**: الغرف تعمل بين تبويبات نفس المتصفح فقط، وهذا مفيد لاختبار اللعبة على جهاز واحد.

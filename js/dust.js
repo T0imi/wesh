@@ -49,6 +49,8 @@
   let last = 0, raf = 0;
   function frame(t) {
     raf = requestAnimationFrame(frame);
+    // ٣٠ إطار بالثانية تكفي لحركة بطيئة كذا، وتوفّر بطارية (الشاشة شغالة طول الجلسة)
+    if (t - last < 32) return;
     const dt = Math.min(3, (t - last) / 16.7 || 1); // نفس السرعة مهما كان معدل الشاشة
     last = t;
     ctx.clearRect(0, 0, w, h);
