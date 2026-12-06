@@ -487,11 +487,11 @@ function confetti() {
 
 /* ===== الموسيقى والمؤثرات (Web Audio) ===== */
 let ac, master, music, NB;
-function setupAudio() {
-  ac = new AudioContext();
+function setupAudio(ctx = new AudioContext()) {
+  ac = ctx;
   master = ac.createGain(); master.gain.value = .9;
   const comp = ac.createDynamicsCompressor(); master.connect(comp).connect(ac.destination);
-  music = ac.createGain(); music.gain.value = .55; music.connect(master); // هادية شوي عشان التعليق الصوتي يبان
+  music = ac.createGain(); music.gain.value = .85; music.connect(master);
 }
 const noiseBuf = () => { const b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; };
 function env(g, t, a, peak, dec) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); }
@@ -561,6 +561,38 @@ function start() {
 if (LONG_MODE) { startBtn.classList.add("wait"); gameReady.then(() => startBtn.classList.remove("wait")); }
 startBtn.addEventListener("click", start);
 addEventListener("keydown", (e) => { if (e.key.toLowerCase() === "r") location.reload(); });
+
+/* ===== التصدير لفيديو (tools/render-promo.js) =====
+   ?render=1: بدون زر ولا صوت، والوقت يمشي بساعة الصفحة (اللي يتحكم فيها المصدّر لقطة لقطة).
+   renderAudio() يطلع الموسيقى والمؤثرات كملف WAV بنفس التوقيت بالضبط. */
+if (params.has("render")) {
+  startBtn.style.display = "none";
+  Promise.all([document.fonts.ready, gameReady]).then(() => { window.renderReady = true; });
+  window.renderInfo = () => ({ end: END });
+  window.beginRender = () => {
+    const base = performance.now();
+    shown = null;
+    (function frame() { const t = (performance.now() - base) / 1000; tick(t); if (t < END + 1) requestAnimationFrame(frame); })();
+  };
+  window.renderAudio = async () => {
+    const rate = 48000, ctx = new OfflineAudioContext(2, Math.ceil(rate * (END + .5)), rate);
+    setupAudio(ctx); playMusic(0);
+    const buf = await ctx.startRendering();
+    const n = buf.length, L = buf.getChannelData(0), R = buf.getChannelData(1);
+    const wav = new DataView(new ArrayBuffer(44 + n * 4));
+    const str = (o, s) => [...s].forEach((c, i) => wav.setUint8(o + i, c.charCodeAt(0)));
+    str(0, "RIFF"); wav.setUint32(4, 36 + n * 4, true); str(8, "WAVEfmt "); wav.setUint32(16, 16, true);
+    wav.setUint16(20, 1, true); wav.setUint16(22, 2, true); wav.setUint32(24, rate, true); wav.setUint32(28, rate * 4, true);
+    wav.setUint16(32, 4, true); wav.setUint16(34, 16, true); str(36, "data"); wav.setUint32(40, n * 4, true);
+    for (let i = 0; i < n; i++) {
+      wav.setInt16(44 + i * 4, Math.max(-1, Math.min(1, L[i])) * 32767, true);
+      wav.setInt16(46 + i * 4, Math.max(-1, Math.min(1, R[i])) * 32767, true);
+    }
+    const bytes = new Uint8Array(wav.buffer); let bin = "";
+    for (let i = 0; i < bytes.length; i += 32768) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
+    return btoa(bin);
+  };
+}
 
 // معاينة لقطة ثابتة: promo.html?long=1&at=25
 const at = parseFloat(params.get("at"));
