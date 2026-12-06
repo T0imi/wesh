@@ -567,13 +567,10 @@ WB.Online = (() => {
     // نوع المباراة: المضيف يختار، والباقين يشوفون اختياره
     const solo = soloRoom();
     UI.setMode(solo ? "solo" : "teams");
+    // نوع المباراة يختاره المضيف قبل ما يسوي الغرفة (بعد «يلا نلعب»)، والكل يشوفه هنا
     UI.$("#lobbyMode").innerHTML = `
-      <div class="game-mode" role="radiogroup" aria-label="نوع المباراة">
-        <button type="button" role="radio" data-game-mode="teams" aria-checked="${!solo}" ${isHost() ? "" : "disabled"}><span>⚔️</span>فريقين</button>
-        <button type="button" role="radio" data-game-mode="solo" aria-checked="${solo}" ${isHost() ? "" : "disabled"}><span>👤</span>كل واحد لحاله</button>
-      </div>
-      ${solo ? `<p class="mode-note">اللعبة تختار شارح بالقرعة ويشرح للكل. اللي يجيبها ياخذ نقطة والشارح ياخذ نقطة، وإذا محد جابها تنقص من الشارح نقطة.</p>` : ""}
-      ${!isHost() ? `<p class="mode-note">المضيف يختار نوع المباراة.</p>` : ""}`;
+      <p class="kind-pick">${solo ? "المباراة: <b>👤 كل واحد لحاله</b>" : "المباراة: <b>⚔️ فريقين</b>"}</p>
+      ${solo ? `<p class="mode-note">اللعبة تختار شارح بالقرعة ويشرح للكل. اللي يجيبها ياخذ نقطة والشارح ياخذ نقطة، وإذا محد جابها تنقص من الشارح نقطة.</p>` : ""}`;
 
     if (solo) {
       UI.$("#lobbyTeams").innerHTML = `

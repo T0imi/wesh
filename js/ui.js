@@ -19,7 +19,7 @@ WB.UI = (() => {
   let current = "home";
   let previous = "home";
   const GAME_SCREENS = ["turn", "reveal", "play", "result", "win"];
-  const WIDE_SCREENS = ["setup", "online", "mode"];
+  const WIDE_SCREENS = ["setup", "online", "mode", "kind"];
 
   function show(name) {
     const changed = name !== current;

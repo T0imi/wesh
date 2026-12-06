@@ -15,6 +15,18 @@ WB.App = (() => {
     UI.show("home");
   }
 
+  /** أول خطوة بعد «يلا نلعب»: فريقين أو كل واحد لحاله. بعدها نختار الجهاز */
+  function pickKind(mode) {
+    Store.set("gameMode", mode);
+    showKind();
+    UI.show("mode");
+  }
+  function showKind() {
+    const solo = Store.settings.gameMode === "solo";
+    UI.setMode(solo ? "solo" : "teams");
+    UI.$("#kindPick").innerHTML = solo ? "اخترتوا: <b>👤 كل واحد لحاله</b>" : "اخترتوا: <b>⚔️ فريقين</b>";
+  }
+
   function openSettings() {
     UI.syncSettingsScreen();
     // إعدادات المود الحالي بس (الفرق: السرقة والهدف، كل واحد لحاله: الجولات)
@@ -197,7 +209,10 @@ WB.App = (() => {
 
   const actions = {
     "go-home": goHome,
-    "go-mode": () => UI.show("mode"),
+    "go-mode": () => { showKind(); UI.show("mode"); },
+    "go-kind": () => UI.show("kind"),
+    "pick-teams": () => pickKind("teams"),
+    "pick-solo": () => pickKind("solo"),
     "go-rules": () => UI.show("rules"),
     "go-contact": () => WB.ContactPage.open(),
     "go-install": () => WB.Install.open(),
@@ -334,8 +349,7 @@ WB.App = (() => {
       const gm = e.target.closest("[data-game-mode]");
       if (gm && !gm.disabled) {
         Sound.play("tap");
-        if (UI.current() === "online") Online.setMode(gm.dataset.gameMode);
-        else Local.setMode(gm.dataset.gameMode);
+        Local.setMode(gm.dataset.gameMode);
         return;
       }
       // اختيار الفريق في الغرفة

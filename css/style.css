@@ -1147,3 +1147,8 @@ body[data-mode="solo"] .ms-team { visibility: hidden; }
 .board-row.me-row { border-color: color-mix(in srgb, var(--violet) 55%, transparent); }
 .credit-chip.minus { --tc: var(--danger, #ff6b7a); }
 .solo-left { font-size: 0.85rem; color: var(--muted); text-align: center; }
+.kind-pick { margin: -4px 0 14px; text-align: center; color: var(--muted); font-size: 0.95rem; }
+.kind-pick b { color: var(--text); }
+.mode-art .vs { font-family: var(--font-art); font-size: 26px; fill: var(--warn); }
+.mode-art .star { font-size: 30px; fill: var(--warn); }
+.mode-art .av-a.lit { fill: rgba(143,123,255,0.6); stroke-width: 2.5; }

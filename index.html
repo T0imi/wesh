@@ -74,7 +74,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Lalezar&family=Readex+Pro:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=202612070045" />
+  <link rel="stylesheet" href="css/style.css?v=202612070054" />
 </head>
 <body>
   <!-- أيقونات SVG مشتركة -->
@@ -143,7 +143,7 @@
           </button>
           <p class="home-tag"> سهل الكلمه لفريقك ... وتفنن بالشرح بدون صوت </p>
           <div class="home-actions">
-            <button class="btn btn-primary btn-xl" data-action="go-mode">يلا نلعب</button>
+            <button class="btn btn-primary btn-xl" data-action="go-kind">يلا نلعب</button>
             <button class="btn btn-soft" data-action="go-rules"><svg><use href="#i-book"/></svg>طريقة اللعب</button>
             <div class="home-row">
               <button class="btn btn-ghost" data-action="open-share"><svg><use href="#i-share"/></svg>شارك اللعبة</button>
@@ -222,7 +222,7 @@
             <li>إذا خلص الوقت ومحد جابها: <b>تنقص من الشارح نقطة</b> (وما ينزل تحت الصفر).</li>
             <li>كل لاعب يشرح مرة في كل جولة، وبعد آخر جولة <b>اللي نقاطه أكثر يفوز</b>.</li>
           </ul>
-          <p>تختارونه من شاشة اللاعبين أو من غرفة الانتظار، ويحتاج ٣ لاعبين على الأقل.</p>
+          <p>تختارونه أول ما تضغطون «يلا نلعب»، ويشتغل على جهاز واحد أو كل واحد من جواله، ويحتاج ٣ لاعبين على الأقل.</p>
         </div>
 
         <div class="rules-box">
@@ -232,7 +232,7 @@
         </div>
 
         <div class="sticky-cta">
-          <button class="btn btn-primary btn-xl" data-action="go-mode">فهمت، يلا نلعب</button>
+          <button class="btn btn-primary btn-xl" data-action="go-kind">فهمت، يلا نلعب</button>
         </div>
       </section>
 
@@ -375,12 +375,49 @@
       </section>
 
       <!-- 3. اختيار طريقة اللعب -->
-      <section class="screen" data-screen="mode">
+      <!-- 2. نوع المباراة: فريقين أو كل واحد لحاله -->
+      <section class="screen" data-screen="kind">
         <div class="topline">
           <button class="icon-btn" data-action="go-home" aria-label="رجوع"><svg><use href="#i-back"/></svg></button>
+          <h2>وش تبون تلعبون؟</h2>
+          <span class="spacer"></span>
+        </div>
+        <div class="mode-grid">
+          <button class="mode-card kind-teams" data-action="pick-teams">
+            <span class="mode-art" aria-hidden="true">
+              <svg viewBox="0 0 240 120">
+                <circle cx="38" cy="48" r="13" class="av-a"/><circle cx="70" cy="76" r="13" class="av-a"/><circle cx="34" cy="96" r="11" class="av-a"/>
+                <circle cx="202" cy="48" r="13" class="av-b"/><circle cx="170" cy="76" r="13" class="av-b"/><circle cx="206" cy="96" r="11" class="av-b"/>
+                <text x="120" y="78" text-anchor="middle" class="vs">ضد</text>
+              </svg>
+            </span>
+            <span class="mode-title">فريقين</span>
+            <span class="mode-desc">تتقسّمون فريقين، والشارح يشرح لفريقه، والفريق الثاني يقدر يسرق الكلمة.</span>
+            <span class="mode-tags"><i>من ٤ لاعبين</i><i>أول فريق يوصل للهدف يفوز</i></span>
+          </button>
+          <button class="mode-card kind-solo" data-action="pick-solo">
+            <span class="mode-art" aria-hidden="true">
+              <svg viewBox="0 0 240 120">
+                <circle cx="120" cy="22" r="12" class="av-a lit"/>
+                <circle cx="62" cy="58" r="11" class="av-a"/><circle cx="178" cy="58" r="11" class="av-a"/>
+                <circle cx="80" cy="102" r="11" class="av-a"/><circle cx="160" cy="102" r="11" class="av-a"/>
+                <text x="120" y="78" text-anchor="middle" class="star">★</text>
+              </svg>
+            </span>
+            <span class="mode-title">كل واحد لحاله</span>
+            <span class="mode-desc">بدون فرق: اللعبة تختار شارح بالقرعة ويشرح للكل، واللي يجيبها أول ياخذ نقطة.</span>
+            <span class="mode-tags"><i>من ٣ لاعبين</i><i>اللي نقاطه أكثر يفوز</i></span>
+          </button>
+        </div>
+      </section>
+
+      <section class="screen" data-screen="mode">
+        <div class="topline">
+          <button class="icon-btn" data-action="go-kind" aria-label="رجوع"><svg><use href="#i-back"/></svg></button>
           <h2>كيف بتلعبون؟</h2>
           <span class="spacer"></span>
         </div>
+        <p class="kind-pick" id="kindPick"></p>
         <div class="mode-grid">
           <button class="mode-card mode-local" data-action="go-setup">
             <span class="mode-art" aria-hidden="true">
@@ -400,7 +437,7 @@
             </span>
             <span class="mode-title">جهاز واحد</span>
             <span class="mode-desc">مجتمعين حول جوال أو لابتوب واحد، والجهاز يتنقّل بين الشارحين.</span>
-            <span class="mode-tags"><i>جوال واحد يكفي</i><i>من ٤ لاعبين</i></span>
+            <span class="mode-tags"><i>جوال واحد يكفي</i><i data-for="teams">من ٤ لاعبين</i><i data-for="solo">من ٣ لاعبين</i></span>
           </button>
           <button class="mode-card mode-online" data-action="go-online">
             <span class="mode-art" aria-hidden="true">
@@ -433,10 +470,6 @@
           <button class="icon-btn" data-action="go-mode" aria-label="رجوع"><svg><use href="#i-back"/></svg></button>
           <h2 id="setupTitle">الفرق واللاعبين</h2>
           <span class="spacer"></span>
-        </div>
-        <div class="game-mode" role="radiogroup" aria-label="نوع المباراة" data-mode-switch>
-          <button type="button" role="radio" data-game-mode="teams"><span>⚔️</span>فريقين</button>
-          <button type="button" role="radio" data-game-mode="solo"><span>👤</span>كل واحد لحاله</button>
         </div>
         <p class="mode-note" data-for="solo">اللعبة تختار شارح بالقرعة ويشرح للكل. اللي يجيبها ياخذ نقطة والشارح ياخذ نقطة، وإذا محد جابها تنقص من الشارح نقطة.</p>
         <div class="teams-grid" id="setupTeams"></div>
@@ -710,23 +743,23 @@
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/config.js?v=202612070045"></script>
-  <script src="js/reports.js?v=202612070045"></script>
-  <script src="js/contact.js?v=202612070045"></script>
-  <script src="js/words.js?v=202612070045"></script>
-  <script src="js/store.js?v=202612070045"></script>
-  <script src="js/sound.js?v=202612070045"></script>
-  <script src="js/wakelock.js?v=202612070045"></script>
-  <script src="js/engine.js?v=202612070045"></script>
-  <script src="js/ui.js?v=202612070045"></script>
-  <script src="js/local.js?v=202612070045"></script>
-  <script src="js/transport.js?v=202612070045"></script>
-  <script src="js/vendor/qrcode.min.js?v=202612070045"></script>
-  <script src="js/share.js?v=202612070045"></script>
-  <script src="js/online.js?v=202612070045"></script>
-  <script src="js/install.js?v=202612070045"></script>
-  <script src="js/contact-ui.js?v=202612070045"></script>
-  <script src="js/app.js?v=202612070045"></script>
-  <script src="js/dust.js?v=202612070045"></script>
+  <script src="js/config.js?v=202612070054"></script>
+  <script src="js/reports.js?v=202612070054"></script>
+  <script src="js/contact.js?v=202612070054"></script>
+  <script src="js/words.js?v=202612070054"></script>
+  <script src="js/store.js?v=202612070054"></script>
+  <script src="js/sound.js?v=202612070054"></script>
+  <script src="js/wakelock.js?v=202612070054"></script>
+  <script src="js/engine.js?v=202612070054"></script>
+  <script src="js/ui.js?v=202612070054"></script>
+  <script src="js/local.js?v=202612070054"></script>
+  <script src="js/transport.js?v=202612070054"></script>
+  <script src="js/vendor/qrcode.min.js?v=202612070054"></script>
+  <script src="js/share.js?v=202612070054"></script>
+  <script src="js/online.js?v=202612070054"></script>
+  <script src="js/install.js?v=202612070054"></script>
+  <script src="js/contact-ui.js?v=202612070054"></script>
+  <script src="js/app.js?v=202612070054"></script>
+  <script src="js/dust.js?v=202612070054"></script>
 </body>
 </html>
