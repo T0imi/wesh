@@ -12,6 +12,9 @@ WB.UI = (() => {
   // ٣–١٠ ثواني، ١١ وفوق ثانية
   const secWord = (n) => (n >= 3 && n <= 10 ? "ثواني" : "ثانية");
   const stealLabel = (s) => { const n = WB.Engine.stealSec(s); return `${toArabicDigits(n)} ${secWord(n)}`; };
+  // ١ جولة، ٢ جولتين، ٣–١٠ جولات
+  const roundsLabel = (n) => (n === 1 ? "جولة وحدة" : n === 2 ? "جولتين" : `${n} جولات`);
+  const isSolo = (s) => WB.Engine.isSolo(s);
 
   let current = "home";
   let previous = "home";
@@ -38,9 +41,26 @@ WB.UI = (() => {
   }
 
   /* ===== شريط النقاط ===== */
+  /** نوع المباراة الظاهر (يخفي ويظهر العناصر اللي عليها data-for) */
+  function setMode(mode) {
+    const m = mode === "solo" ? "solo" : "teams";
+    document.body.dataset.mode = m;
+    $$("[data-game-mode]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.gameMode === m)));
+  }
+
   function updateBar(s) {
     if (!s) return;
     const bind = (k, v) => $$(`[data-bind="${k}"]`).forEach((el) => (el.textContent = v));
+    const label = $(".ms-target span");
+    if (WB.Engine.isSolo(s)) {
+      setMode("solo");
+      if (label) label.textContent = "الجولة";
+      bind("target", `${toArabicDigits(Math.max(1, s.cycle))}/${toArabicDigits(s.settings.rounds)}`);
+      document.body.dataset.team = "a";
+      return;
+    }
+    setMode("teams");
+    if (label) label.textContent = "الهدف";
     bind("teamA", s.teams[0].name);
     bind("teamB", s.teams[1].name);
     bind("scoreA", s.teams[0].score);
@@ -56,7 +76,9 @@ WB.UI = (() => {
       const lim = WB.Store.LIMITS[key];
       // مباراة قديمة ما فيها وقت سرقة؟ نعرض الافتراضي (٢٠)
       const val = values ? (values[key] ?? (key === "stealTime" ? WB.Engine.stealSec(null) : WB.Store.settings[key])) : WB.Store.settings[key];
-      const text = key === "roundTime" || key === "stealTime" ? `${val} ${secWord(val)}` : `${val} نقاط`;
+      const text = key === "roundTime" || key === "stealTime" ? `${val} ${secWord(val)}`
+        : key === "rounds" ? roundsLabel(val)
+        : `${val} نقاط`;
       el.innerHTML = `
         <button type="button" data-step="${key}" data-dir="-1" aria-label="إنقاص" ${disabled || val <= lim.min ? "disabled" : ""}>−</button>
         <output>${text}</output>
@@ -83,6 +105,7 @@ WB.UI = (() => {
 
   /* ===== شاشة الدور ===== */
   function renderTurn(v) {
+    if (isSolo(v.state)) return renderSoloTurn(v);
     const s = v.state;
     const ti = s.turnTeam;
     const team = s.teams[ti];
@@ -114,6 +137,41 @@ WB.UI = (() => {
     }
     $("#turnView").innerHTML = html;
     rollExplainer(s, team, name);
+  }
+
+  /** شاشة الدور في «كل واحد لحاله»: الشارح يشرح للكل */
+  function renderSoloTurn(v) {
+    const s = v.state;
+    const ex = WB.Engine.explainer(s);
+    const name = ex ? ex.name : "؟";
+    const badge = `<span class="team-badge a">الجولة ${toArabicDigits(Math.max(1, s.cycle))} من ${toArabicDigits(s.settings.rounds)}</span>`;
+    let html;
+    if (v.role === "local" || v.role === "me") {
+      html = `
+        ${badge}
+        <div class="handoff-avatar a">${esc(initial(name))}</div>
+        <div>
+          <p class="muted">${v.role === "me" ? "دورك تشرح!" : "استلم الجهاز يا"}</p>
+          <p class="who">${esc(name)}</p>
+        </div>
+        <p class="hint">${v.role === "me"
+          ? "الكلمة بتطلع على جوالك بس. اشرحها للكل بالإشارة، بدون ما تتكلم أو تحرّك فمك. إذا جابوها تاخذ نقطة، وإذا محد جابها تنقص نقطة."
+          : "خذ الجهاز وتأكد إن ما أحد يشوف الشاشة غيرك. تشرح للكل: إذا جابوها تاخذ نقطة، وإذا محد جابها تنقص نقطة."}</p>
+        <button class="btn btn-primary btn-xl" data-action="ready">${icon("eye")}أنا جاهز، ورّني الكلمة</button>`;
+    } else {
+      const reading = s.phase === "reveal";
+      html = `
+        ${badge}
+        <div class="handoff-avatar a">${esc(initial(name))}</div>
+        <div>
+          <p class="who">${esc(name)}</p>
+          <p class="muted">${reading ? "الكلمة عند الشارح الحين" : "على الشرح بهالدور"} <span class="dots"><i></i><i></i><i></i></span></p>
+        </div>
+        <p class="hint">جهّز نفسك! خمّن بصوت عالي، وأول واحد يجيبها ياخذ نقطة 🏅</p>
+        ${v.offlineNote ? `<p class="banner">${esc(v.offlineNote)}</p>` : ""}`;
+    }
+    $("#turnView").innerHTML = html;
+    rollExplainer(s, { players: s.players }, name);
   }
 
   /* روليت اختيار الشارح: الأسماء تلف وتوقف على اللي عليه الدور */
@@ -392,6 +450,7 @@ WB.UI = (() => {
       play  = الشارح يشرح لفريقه
       steal = خلص الوقت، والفريق الثاني عنده ٢٠ ثانية يسرق، والشارح يحدد النقطة لمين */
   function renderPlay(v) {
+    if (isSolo(v.state)) return renderSoloPlay(v);
     const s = v.state;
     const stealing = s.phase === "steal";
     const own = s.turnTeam;
@@ -437,6 +496,41 @@ WB.UI = (() => {
     }
   }
 
+  /** شاشة الشرح في «كل واحد لحاله»: ما فيه سرقة، والشارح يحدد جابوها أو لا */
+  function renderSoloPlay(v) {
+    const s = v.state;
+    $("#stealBanner").hidden = true;
+    $(".play").classList.remove("stealing");
+    $("#playExplainer").hidden = !v.word;
+    $("#playWatcher").hidden = !!v.word;
+    $("#timeupMsg").hidden = true;
+    if (v.word) {
+      const key = `${s.gameId || ""}:${s.round}:${v.word.id}`;
+      if (playCard.key !== key) playCard = { key, shown: false };
+      fillWord($("#playCard"), $("#playCat"), $("#playWord"), v.word, playCard.shown);
+      $("#playVerdict").hidden = false;
+      $("#stealVerdict").hidden = true;
+      $("#swipeHint").hidden = false;
+      $$("#playExplainer .verdict .btn").forEach((b) => (b.disabled = false));
+    } else {
+      const ex = WB.Engine.explainer(s);
+      $("#watchTitle").textContent = `${ex ? ex.name : "الشارح"} على الشرح الحين`;
+      $("#watchSub").textContent = "خمّن بصوت عالي، وقول الكلمة صح مثل ما هي بالضبط! أول واحد يجيبها ياخذ نقطة.";
+    }
+    if (s.timeUp) soloTimeUp(!!v.word);
+  }
+
+  /** «كل واحد لحاله»: خلص الوقت، والشارح يحدد أحد جابها أو لا */
+  function soloTimeUp(amEx) {
+    if (amEx) {
+      const m = $("#timeupMsg");
+      m.textContent = "خلص الوقت! أحد جابها؟ إذا محد جابها اضغط «ما جابوها».";
+      m.hidden = false;
+    } else {
+      $("#watchSub").textContent = "خلص الوقت! بانتظار الشارح يحدد أحد جابها أو لا.";
+    }
+  }
+
   /** رسالة تحت الكرت لما يخلص وقت السرقة */
   function stealOver() {
     const m = $("#timeupMsg");
@@ -456,6 +550,7 @@ WB.UI = (() => {
   }
 
   function renderResult(v) {
+    if (isSolo(v.state)) return renderSoloResult(v);
     const s = v.state;
     const r = s.lastResult || {};
     const nextTeam = s.teams[1 - s.turnTeam];
@@ -495,7 +590,77 @@ WB.UI = (() => {
     }
   }
 
+  /** نتيجة الدور في «كل واحد لحاله» */
+  function renderSoloResult(v) {
+    const s = v.state;
+    const r = s.lastResult || {};
+    const left = WB.Engine.soloTurnsLeft(s);
+    $("#resultView").innerHTML = `
+      <div class="verdict-badge">
+        <div class="verdict-icon ${r.got ? "got" : "miss"}">${icon(r.got ? "check" : "x")}</div>
+        <h2>${r.got ? "جابوها! 🎉" : "محد جابها 😅"}</h2>
+        ${r.word ? `<p class="was">الكلمة كانت: <b>${esc(r.word)}</b></p>` : ""}
+      </div>
+      ${fixHTML(s, v.canFix)}
+      ${WB.Engine.creditPending(s)
+        ? creditPickHTML(s, v.canCredit)
+        : `${creditDoneHTML(s)}
+      ${soloRankHTML(s, v.meId)}
+      <p class="solo-left">الجولة ${toArabicDigits(Math.max(1, s.cycle))} من ${toArabicDigits(s.settings.rounds)} • باقي ${toArabicDigits(left)} ${left === 1 ? "دور" : "أدوار"}</p>
+      ${v.canNext
+        ? `<button class="btn btn-primary btn-xl" data-action="next">الدور الجاي</button>`
+        : `<p class="muted center">${esc(v.waitText || "")} <span class="dots"><i></i><i></i><i></i></span></p>`}`}`;
+  }
+
+  /** ترتيب اللاعبين بالنقاط (مختصر، في شاشة النتيجة) */
+  function soloRankHTML(s, meId) {
+    const rows = WB.Engine.leaderboard(s, "total");
+    const top = rows.length ? rows[0].total : 0;
+    return `
+      <section class="board solo-rank" aria-label="ترتيب اللاعبين">
+        <ol class="board-list">${rows.map((p, i) => {
+          const best = top > 0 && p.total === top;
+          return `
+          <li class="board-row ${best ? "best" : ""} ${p.id === meId ? "me-row" : ""}" style="--i:${i}">
+            <span class="br-rank">${best ? icon("crown") : toArabicDigits(i + 1)}</span>
+            <span class="br-av">${esc(initial(p.name))}</span>
+            <span class="br-main"><span class="br-name">${esc(p.name)}${p.id === meId ? "<em>أنت</em>" : ""}</span></span>
+            <span class="br-total">${toArabicDigits(p.total)}</span>
+          </li>`;
+        }).join("")}
+        </ol>
+      </section>`;
+  }
+
+  /** نهاية «كل واحد لحاله»: اللي نقاطه أكثر يفوز (وممكن يتعادلون) */
+  function renderSoloWin(v) {
+    const s = v.state;
+    const pending = WB.Engine.creditPending(s);
+    boardState = pending ? null : s;
+    const winners = WB.Engine.soloWinners(s);
+    const top = winners.length ? s.scores[winners[0].id] || 0 : 0;
+    const names = winners.map((p) => esc(p.name));
+    const title = pending ? "آخر كلمة!"
+      : top === 0 ? "محد جمع نقاط 😅"
+      : winners.length === 1 ? `🏆 المركز الأول: ${names[0]}`
+      : `🏆 تعادل على المركز الأول: ${names.slice(0, -1).join("، ")} و${names[names.length - 1]}`;
+    $("#winView").innerHTML = `
+      <div class="trophy a">${icon("crown")}</div>
+      <p class="muted">انتهت المباراة</p>
+      <h1>${title}</h1>
+      ${!pending && top > 0 ? `<p class="muted center">${top === 1 ? "نقطة وحدة" : top === 2 ? "نقطتين" : `${toArabicDigits(top)} ${top <= 10 ? "نقاط" : "نقطة"}`}</p>` : ""}
+      ${fixHTML(s, v.canFix)}
+      ${pending ? creditPickHTML(s, v.canCredit, true) : boardHTML(s)}
+      <div class="actions">
+        ${v.canAct ? `<button class="btn btn-primary btn-xl" data-action="rematch">مباراة ثانية بنفس اللاعبين</button>` : `<p class="muted center">المضيف يقدر يبدأ مباراة ثانية</p>`}
+        <button class="btn btn-ghost" data-action="quit-now">${icon("home")}القائمة الرئيسية</button>
+      </div>`;
+    const key = `${s.gameId || ""}:${s.round}:solo`;
+    if (!pending && key !== confettiKey) { confettiKey = key; confetti(0); }
+  }
+
   function renderWin(v) {
+    if (isSolo(v.state)) return renderSoloWin(v);
     const s = v.state;
     const w = s.winner;
     const pending = WB.Engine.creditPending(s);
@@ -523,17 +688,31 @@ WB.UI = (() => {
   let boardState = null;
 
   const playerName = (s, id) => {
-    for (const t of s.teams) { const p = t.players.find((x) => x.id === id); if (p) return p.name; }
-    return "";
+    const p = WB.Engine.allPlayers(s).find((x) => x.id === id);
+    return p ? p.name : "";
   };
 
   /** زر «النقطة راحت غلط؟»: الشارح يصحّح لمين النقطة قبل ما ينتقل الدور */
   function fixHTML(s, canFix) {
     const r = s.lastResult;
     if (!r) return "";
-    const cur = r.to === 0 || r.to === 1 ? r.to : null;
-    const note = r.fixed ? `<p class="fix-note">تم تصحيح النقطة</p>` : "";
+    const note = r.fixed ? `<p class="fix-note">${isSolo(s) ? "تم تصحيح النتيجة" : "تم تصحيح النقطة"}</p>` : "";
     if (!canFix) return note;
+    // كل واحد لحاله: الخيارين «جابوها» (0) أو «محد جابها» (none)
+    if (isSolo(s)) {
+      const o = (val, label, isCur) => `<button type="button" class="fix-opt ${val === "0" ? "a" : ""}" data-fix="${val}" ${isCur ? "disabled aria-current=\"true\"" : ""}>${label}${isCur ? " <small>(الحالية)</small>" : ""}</button>`;
+      return `
+      ${note}
+      <div class="fix-box">
+        <button type="button" class="fix-toggle" data-fix-open aria-expanded="false">${icon("shuffle")}النتيجة راحت غلط؟</button>
+        <div class="fix-opts" hidden>
+          <p class="fix-q">وش صار فعلاً؟</p>
+          ${o("0", "جابوها", !!r.got)}
+          ${o("none", "محد جابها", !r.got)}
+        </div>
+      </div>`;
+    }
+    const cur = r.to === 0 || r.to === 1 ? r.to : null;
     const opt = (to, label) => {
       const isCur = (to === "none" ? null : to) === cur;
       return `<button type="button" class="fix-opt ${to === "none" ? "" : teamClass(to)}" data-fix="${to}" ${isCur ? "disabled aria-current=\"true\"" : ""}>${label}${isCur ? " <small>(الحالية)</small>" : ""}</button>`;
@@ -554,7 +733,8 @@ WB.UI = (() => {
   /** قائمة أسماء الفريق اللي أخذ النقطة، والشارح يختار مين جابها */
   function creditPickHTML(s, canCredit, last = false) {
     const r = s.lastResult;
-    const team = s.teams[r.to];
+    const solo = isSolo(s);
+    const team = solo ? null : s.teams[r.to];
     const verb = r.stolen ? "سرقها" : "جابها";
     if (!canCredit) {
       // «الشارح» بدل الاسم عشان الفعل يركب صح للولد والبنت
@@ -564,7 +744,7 @@ WB.UI = (() => {
     return `
       <div class="credit-pick ${teamClass(r.to)}">
         <p class="credit-q">${last ? "قبل لوحة النقاط: " : ""}مين اللي ${verb}؟</p>
-        <p class="credit-sub">${r.stolen ? `من فريق ${esc(team.name)}` : "من فريقك"}، وتنحسب له نقطة تخمين</p>
+        <p class="credit-sub">${solo ? "ياخذ نقطة، وأنت بعد أخذت نقطة على الشرح 👏" : `${r.stolen ? `من فريق ${esc(team.name)}` : "من فريقك"}، وتنحسب له نقطة تخمين`}</p>
         <div class="credit-list">${list.map((p, i) => `
           <button type="button" class="credit-btn" data-credit="${esc(p.id)}" style="--i:${i}">
             <span class="cb-av">${esc(initial(p.name))}</span>
@@ -578,7 +758,19 @@ WB.UI = (() => {
   /** بعد الاختيار: مين أخذ نقطة تخمين ونقطة شرح */
   function creditDoneHTML(s) {
     const r = s.lastResult;
+    // كل واحد لحاله: محد جابها = نقص على الشارح
+    if (r && isSolo(s) && !r.got) {
+      return `<div class="credit-chips">${r.penalty
+        ? `<span class="credit-chip minus">−١ · ${esc(r.explainerName)}</span>`
+        : `<span class="credit-chip minus">${esc(r.explainerName)}: ما عنده نقاط ينقص منها</span>`}</div>`;
+    }
     if (!r || r.credit !== "done") return "";
+    if (isSolo(s)) {
+      const chips = [];
+      if (r.guesserId) chips.push(`<span class="credit-chip guess a">+١ · ${esc(playerName(s, r.guesserId))}</span>`);
+      chips.push(`<span class="credit-chip explain a">+١ شرح · ${esc(r.explainerName)}</span>`);
+      return `<div class="credit-chips">${chips.join("")}</div>`;
+    }
     const chips = [];
     if (r.guesserId) chips.push(`<span class="credit-chip guess ${teamClass(r.to)}">+١ تخمين · ${esc(playerName(s, r.guesserId))}</span>`);
     if (r.got && r.explainerName) chips.push(`<span class="credit-chip explain ${teamClass(r.team)}">+١ شرح · ${esc(r.explainerName)}</span>`);
@@ -613,14 +805,16 @@ WB.UI = (() => {
             <span class="br-av">${esc(initial(p.name))}</span>
             <span class="br-main">
               <span class="br-name">${esc(p.name)}${best ? `<em>${sort.top}</em>` : ""}</span>
-              <span class="br-meta"><b>${toArabicDigits(p.guess)}</b> تخمين · <b>${toArabicDigits(p.explain)}</b> شرح</span>
+              <span class="br-meta"><b>${toArabicDigits(p.guess)}</b> تخمين · <b>${toArabicDigits(p.explain)}</b> شرح${p.miss ? ` · <b>${toArabicDigits(p.miss)}</b> محد جابها` : ""}</span>
               <span class="br-bar"><i style="width:${top ? Math.round((val(p) / top) * 100) : 0}%"></i></span>
             </span>
             <span class="br-total">${toArabicDigits(val(p))}</span>
           </li>`;
         }).join("")}
         </ol>
-        <p class="board-legend">التخمين: الكلمات اللي جابها اللاعب. الشرح: الكلمات اللي شرحها وجابها فريقه.</p>
+        <p class="board-legend">${isSolo(s)
+          ? "المجموع: نقاط اللاعب (نقطة لكل كلمة جابها أو شرحها وجابوها، وتنقص نقطة إذا شرح ومحد جابها). التخمين والشرح: عدد الكلمات."
+          : "التخمين: الكلمات اللي جابها اللاعب. الشرح: الكلمات اللي شرحها وجابها فريقه."}</p>
       </section>`;
   }
 
@@ -685,7 +879,7 @@ WB.UI = (() => {
     show, current: () => current, previous: () => previous,
     updateBar, renderSteppers, renderCategoryChips, syncSettingsScreen,
     renderTurn, renderReveal, renderPlay, renderResult, renderWin, scoreboardHTML, sortBoard,
-    Timer, confirm, notify, toast, sparks, setSkip, setReport, openReport, swapWord, stealOver,
+    Timer, confirm, notify, toast, sparks, setSkip, setReport, openReport, swapWord, stealOver, soloTimeUp, setMode,
     reportsLeft: () => reportState.left
   };
 })();

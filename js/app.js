@@ -17,6 +17,8 @@ WB.App = (() => {
 
   function openSettings() {
     UI.syncSettingsScreen();
+    // إعدادات المود الحالي بس (الفرق: السرقة والهدف، كل واحد لحاله: الجولات)
+    UI.setMode(ctrl && ctrl.inGame() && ctrl.mode ? ctrl.mode() : Store.settings.gameMode);
     const editable = !ctrl || !ctrl.inGame() || ctrl.canEditSettings();
     const scr = UI.$('[data-screen="settings"]');
     const values = !editable && ctrl.settingsValues ? ctrl.settingsValues() : null;
@@ -328,6 +330,14 @@ WB.App = (() => {
         Sound.play("tap");
         return;
       }
+      // نوع المباراة: فريقين أو كل واحد لحاله (شاشة اللاعبين أو غرفة الانتظار)
+      const gm = e.target.closest("[data-game-mode]");
+      if (gm && !gm.disabled) {
+        Sound.play("tap");
+        if (UI.current() === "online") Online.setMode(gm.dataset.gameMode);
+        else Local.setMode(gm.dataset.gameMode);
+        return;
+      }
       // اختيار الفريق في الغرفة
       const jt = e.target.closest("[data-join-team]");
       if (jt) Online.joinTeam(Number(jt.dataset.joinTeam));
@@ -362,7 +372,7 @@ WB.App = (() => {
 
     // تحديث العناصر عند تغيّر أي إعداد
     Store.onChange((key) => {
-      if (key === "roundTime" || key === "stealTime" || key === "target") UI.$$("[data-stepper]").forEach((el) => UI.renderSteppers(el.parentElement));
+      if (key === "roundTime" || key === "stealTime" || key === "target" || key === "rounds") UI.$$("[data-stepper]").forEach((el) => UI.renderSteppers(el.parentElement));
       if (key === "categories") UI.$$("[data-categories]").forEach((el) => {
         const disabled = el.querySelector(".chip:disabled") !== null;
         if (!disabled) UI.renderCategoryChips(el.parentElement);

@@ -14,6 +14,8 @@ WB.Store = (() => {
     roundTime: 60,
     stealTime: 20,
     target: 10,
+    rounds: 2,          // مود «كل لاعب لحاله»: كم مرة يشرح كل لاعب
+    gameMode: "teams",  // teams = فريقين، solo = كل لاعب لحاله
     categories: WB.CATEGORIES.map((c) => c.id)
   };
 
@@ -21,13 +23,15 @@ WB.Store = (() => {
     teams: [
       { name: "الصقور", players: ["", ""] },
       { name: "النشامى", players: ["", ""] }
-    ]
+    ],
+    players: ["", "", ""] // كل لاعب لحاله
   };
 
   const LIMITS = {
     roundTime: { min: 20, max: 180, step: 10 },
     stealTime: { min: 5, max: 30, step: 5 },
-    target: { min: 3, max: 30, step: 1 }
+    target: { min: 3, max: 30, step: 1 },
+    rounds: { min: 1, max: 5, step: 1 }
   };
 
   function read(key, fallback) {
@@ -43,6 +47,7 @@ WB.Store = (() => {
   const settings = Object.assign({}, DEFAULT_SETTINGS, read(SETTINGS_KEY, {}));
   // كل الفئات دايم مفعّلة: الكلمة مفاجأة وما أحد يدري وش بيطلع له
   settings.categories = DEFAULT_SETTINGS.categories.slice();
+  if (settings.gameMode !== "solo") settings.gameMode = "teams";
   delete settings.knownCats;
   write(SETTINGS_KEY, settings);
 
@@ -65,7 +70,13 @@ WB.Store = (() => {
     onChange: (fn) => listeners.add(fn),
     getSetup: () => {
       const s = read(SETUP_KEY, null);
-      return s && Array.isArray(s.teams) && s.teams.length === 2 ? s : JSON.parse(JSON.stringify(DEFAULT_SETUP));
+      if (!(s && Array.isArray(s.teams) && s.teams.length === 2)) return JSON.parse(JSON.stringify(DEFAULT_SETUP));
+      // الإعدادات القديمة ما فيها قائمة «كل لاعب لحاله»: نبدأها بأسماء الفرق
+      if (!Array.isArray(s.players)) {
+        const names = s.teams.flatMap((t) => t.players.map((p) => String(p || "").trim()).filter(Boolean));
+        s.players = names.length ? names : ["", "", ""];
+      }
+      return s;
     },
     saveSetup: (s) => write(SETUP_KEY, s),
     getGame: () => read(GAME_KEY, null),

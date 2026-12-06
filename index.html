@@ -74,7 +74,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Lalezar&family=Readex+Pro:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=202612041328" />
+  <link rel="stylesheet" href="css/style.css?v=202612070045" />
 </head>
 <body>
   <!-- أيقونات SVG مشتركة -->
@@ -170,7 +170,7 @@
         <ol class="rules-steps">
           <li>
             <b>١</b>
-            <div><h3>جهّزوا الفرق</h3><p>اكتبوا أسماء الفريقين واللاعبين، لاعبين على الأقل لكل فريق. وحددوا وقت الجولة ونقاط الفوز.</p></div>
+            <div><h3>جهّزوا الفرق</h3><p>اكتبوا أسماء الفريقين واللاعبين، لاعبين على الأقل لكل فريق. وحددوا وقت الدور ونقاط الفوز.</p></div>
           </li>
           <li>
             <b>٢</b>
@@ -212,6 +212,17 @@
         <div class="rules-box win-rule">
           <h3><svg><use href="#i-crown"/></svg>مين يفوز؟</h3>
           <p>أول فريق يوصل نقاط الفوز اللي حددتوها. وتقدرون تغيّرون الوقت والنقاط من الإعدادات حتى وسط المباراة.</p>
+        </div>
+
+        <div class="rules-box">
+          <h3>👤 مود «كل واحد لحاله»</h3>
+          <p>بدون فرق: اللعبة تختار شارح بالقرعة، ويشرح <b>للكل</b>.</p>
+          <ul>
+            <li>اللي يجيبها أول ياخذ <b>نقطة</b>، والشارح بعد ياخذ <b>نقطة</b>.</li>
+            <li>إذا خلص الوقت ومحد جابها: <b>تنقص من الشارح نقطة</b> (وما ينزل تحت الصفر).</li>
+            <li>كل لاعب يشرح مرة في كل جولة، وبعد آخر جولة <b>اللي نقاطه أكثر يفوز</b>.</li>
+          </ul>
+          <p>تختارونه من شاشة اللاعبين أو من غرفة الانتظار، ويحتاج ٣ لاعبين على الأقل.</p>
         </div>
 
         <div class="rules-box">
@@ -420,26 +431,35 @@
       <section class="screen" data-screen="setup">
         <div class="topline">
           <button class="icon-btn" data-action="go-mode" aria-label="رجوع"><svg><use href="#i-back"/></svg></button>
-          <h2>الفرق واللاعبين</h2>
+          <h2 id="setupTitle">الفرق واللاعبين</h2>
           <span class="spacer"></span>
         </div>
+        <div class="game-mode" role="radiogroup" aria-label="نوع المباراة" data-mode-switch>
+          <button type="button" role="radio" data-game-mode="teams"><span>⚔️</span>فريقين</button>
+          <button type="button" role="radio" data-game-mode="solo"><span>👤</span>كل واحد لحاله</button>
+        </div>
+        <p class="mode-note" data-for="solo">اللعبة تختار شارح بالقرعة ويشرح للكل. اللي يجيبها ياخذ نقطة والشارح ياخذ نقطة، وإذا محد جابها تنقص من الشارح نقطة.</p>
         <div class="teams-grid" id="setupTeams"></div>
-        <div class="balance-row">
+        <div class="balance-row" data-for="teams">
           <p class="balance-hint" id="balanceHint" hidden></p>
           <button type="button" class="btn btn-soft btn-sm" data-action="shuffle-teams"><svg><use href="#i-shuffle"/></svg>وزّع الفرق عشوائي</button>
         </div>
         <div class="panel">
           <div class="panel-row">
-            <label for="setupTime">وقت الجولة</label>
+            <label for="setupTime">وقت الدور</label>
             <div class="stepper" data-stepper="roundTime"></div>
           </div>
-          <div class="panel-row">
+          <div class="panel-row" data-for="teams">
             <label>وقت السرقة</label>
             <div class="stepper" data-stepper="stealTime"></div>
           </div>
-          <div class="panel-row">
+          <div class="panel-row" data-for="teams">
             <label for="setupTarget">نقاط الفوز</label>
             <div class="stepper" data-stepper="target"></div>
+          </div>
+          <div class="panel-row" data-for="solo">
+            <label>عدد الجولات <small class="muted">(كم مرة يشرح كل واحد)</small></label>
+            <div class="stepper" data-stepper="rounds"></div>
           </div>
         </div>
         <p class="form-error" id="setupError" role="alert"></p>
@@ -495,6 +515,7 @@
             <span class="muted small" id="copyHint">صوّروا الرمز بالكاميرا، أو أرسلوا لهم الرابط</span>
             <button class="btn btn-soft btn-sm" data-action="share-room"><svg><use href="#i-share"/></svg>شارك رابط الغرفة</button>
           </div>
+          <div id="lobbyMode"></div>
           <div class="teams-grid" id="lobbyTeams"></div>
           <div class="panel" id="lobbySettings"></div>
           <p class="form-error" id="lobbyError" role="alert"></p>
@@ -615,18 +636,22 @@
         <div class="panel">
           <h3 class="panel-title">المباراة</h3>
           <div class="panel-row">
-            <label>وقت الجولة</label>
+            <label>وقت الدور</label>
             <div class="stepper" data-stepper="roundTime"></div>
           </div>
-          <div class="panel-row">
+          <div class="panel-row" data-for="teams">
             <label>وقت السرقة</label>
             <div class="stepper" data-stepper="stealTime"></div>
           </div>
-          <div class="panel-row">
+          <div class="panel-row" data-for="teams">
             <label>نقاط الفوز</label>
             <div class="stepper" data-stepper="target"></div>
           </div>
-          <p class="muted small" id="settingsOnlineNote" hidden>في اللعب الجماعي، المضيف هو اللي يتحكم بوقت الجولة ووقت السرقة ونقاط الفوز.</p>
+          <div class="panel-row" data-for="solo">
+            <label>عدد الجولات</label>
+            <div class="stepper" data-stepper="rounds"></div>
+          </div>
+          <p class="muted small" id="settingsOnlineNote" hidden>في اللعب الجماعي، المضيف هو اللي يتحكم بإعدادات المباراة.</p>
         </div>
         <div class="panel">
           <h3 class="panel-title">الكلمات</h3>
@@ -685,23 +710,23 @@
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/config.js?v=202612041328"></script>
-  <script src="js/reports.js?v=202612041328"></script>
-  <script src="js/contact.js?v=202612041328"></script>
-  <script src="js/words.js?v=202612041328"></script>
-  <script src="js/store.js?v=202612041328"></script>
-  <script src="js/sound.js?v=202612041328"></script>
-  <script src="js/wakelock.js?v=202612041328"></script>
-  <script src="js/engine.js?v=202612041328"></script>
-  <script src="js/ui.js?v=202612041328"></script>
-  <script src="js/local.js?v=202612041328"></script>
-  <script src="js/transport.js?v=202612041328"></script>
-  <script src="js/vendor/qrcode.min.js?v=202612041328"></script>
-  <script src="js/share.js?v=202612041328"></script>
-  <script src="js/online.js?v=202612041328"></script>
-  <script src="js/install.js?v=202612041328"></script>
-  <script src="js/contact-ui.js?v=202612041328"></script>
-  <script src="js/app.js?v=202612041328"></script>
-  <script src="js/dust.js?v=202612041328"></script>
+  <script src="js/config.js?v=202612070045"></script>
+  <script src="js/reports.js?v=202612070045"></script>
+  <script src="js/contact.js?v=202612070045"></script>
+  <script src="js/words.js?v=202612070045"></script>
+  <script src="js/store.js?v=202612070045"></script>
+  <script src="js/sound.js?v=202612070045"></script>
+  <script src="js/wakelock.js?v=202612070045"></script>
+  <script src="js/engine.js?v=202612070045"></script>
+  <script src="js/ui.js?v=202612070045"></script>
+  <script src="js/local.js?v=202612070045"></script>
+  <script src="js/transport.js?v=202612070045"></script>
+  <script src="js/vendor/qrcode.min.js?v=202612070045"></script>
+  <script src="js/share.js?v=202612070045"></script>
+  <script src="js/online.js?v=202612070045"></script>
+  <script src="js/install.js?v=202612070045"></script>
+  <script src="js/contact-ui.js?v=202612070045"></script>
+  <script src="js/app.js?v=202612070045"></script>
+  <script src="js/dust.js?v=202612070045"></script>
 </body>
 </html>

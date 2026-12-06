@@ -1113,3 +1113,37 @@ body.hurry::before { animation: hurry 1s ease-in-out infinite; }
 /* شرارات عند "جابوها" */
 .spark { position: fixed; width: 8px; height: 8px; border-radius: 50%; pointer-events: none; z-index: 6; animation: spark 0.7s ease-out forwards; }
 @keyframes spark { to { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; } }
+
+/* ===== مود «كل واحد لحاله» ===== */
+/* عناصر تخص مود واحد بس: data-for="teams" أو "solo"، والمود الحالي في body[data-mode] */
+body:not([data-mode="solo"]) [data-for="solo"],
+body[data-mode="solo"] [data-for="teams"] { display: none !important; }
+
+.game-mode {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; margin-bottom: 12px;
+  background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--r-lg);
+}
+.game-mode button {
+  display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 10px;
+  border: 1px solid transparent; border-radius: var(--r); background: transparent; color: var(--muted);
+  font: inherit; font-weight: 700; cursor: pointer; transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.game-mode button span { font-size: 1.15rem; }
+.game-mode button[aria-checked="true"] {
+  color: var(--text); background: color-mix(in srgb, var(--violet) 18%, var(--surface));
+  border-color: color-mix(in srgb, var(--violet) 45%, transparent);
+}
+.game-mode button:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+.game-mode button:disabled { cursor: default; }
+.mode-note { margin: -4px 4px 12px; font-size: 0.88rem; color: var(--muted); line-height: 1.7; text-align: center; }
+.team-card.solo { --tc: var(--violet); grid-column: 1 / -1; }
+
+/* شريط المباراة: بدل نقاط الفريقين نعرض الجولة */
+body[data-mode="solo"] .ms-team { visibility: hidden; }
+
+/* ترتيب اللاعبين في شاشة النتيجة */
+.solo-rank { padding: 12px; }
+.solo-rank .board-row { padding: 8px 10px; }
+.board-row.me-row { border-color: color-mix(in srgb, var(--violet) 55%, transparent); }
+.credit-chip.minus { --tc: var(--danger, #ff6b7a); }
+.solo-left { font-size: 0.85rem; color: var(--muted); text-align: center; }

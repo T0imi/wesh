@@ -103,6 +103,17 @@ WB.Local = (() => {
   /** خلص وقت الشرح ← يبدأ وقت السرقة. خلص وقت السرقة ← الشارح يحدد */
   function onTimeUp() {
     if (!s) return;
+    // كل واحد لحاله: ما فيه سرقة، الشارح يحدد جابوها أو لا
+    if (Engine.isSolo(s)) {
+      if (s.phase === "play" && !s.timeUp) {
+        s.timeUp = true;
+        UI.soloTimeUp(true);
+        Sound.play("timeUp");
+        Sound.vibrate([220, 90, 220]);
+        save();
+      }
+      return;
+    }
     if (s.phase === "play") {
       startSteal();
     } else if (s.phase === "steal" && !s.timeUp) {
@@ -122,6 +133,16 @@ WB.Local = (() => {
     render();
   }
 
+  function finishSolo(got) {
+    UI.Timer.stop();
+    Engine.recordSolo(s, got, word);
+    word = null;
+    if (s.phase === "win") { Sound.play("win"); Sound.vibrate([100, 60, 100, 60, 300]); }
+    else { Sound.play(got ? "got" : "miss"); Sound.vibrate(got ? 70 : [40, 40, 40]); }
+    save();
+    render();
+  }
+
   function finish(to) {
     UI.Timer.stop();
     Engine.record(s, to, word);
@@ -136,9 +157,38 @@ WB.Local = (() => {
   /* ===== شاشة الإعداد ===== */
   let setup = null;
 
+  const solo = () => Store.settings.gameMode === "solo";
+  /** قائمة الأسماء: "p" = كل واحد لحاله، وإلا رقم الفريق */
+  const listOf = (ti) => (ti === "p" ? setup.players : setup.teams[+ti].players);
+  const parseSlot = (v) => { const [ti, pi] = String(v).split(":"); return [ti === "p" ? "p" : +ti, +pi]; };
+
   function renderSetup(focus) {
     setup = setup || Store.getSetup();
+    UI.setMode(Store.settings.gameMode);
+    UI.$("#setupTitle").textContent = solo() ? "اللاعبين" : "الفرق واللاعبين";
     const root = UI.$("#setupTeams");
+    if (solo()) {
+      root.innerHTML = `
+      <div class="team-card solo">
+        <div class="team-head">
+          <span class="team-dot"></span>
+          <h3 style="flex:1">اللاعبين</h3>
+          <span class="team-count">${setup.players.filter((p) => p.trim()).length} لاعبين</span>
+        </div>
+        <ul class="players">
+          ${setup.players.map((p, pi) => `
+            <li class="player">
+              <input type="text" data-player="p:${pi}" value="${UI.esc(p)}" maxlength="16" placeholder="اسم اللاعب ${pi + 1}" aria-label="اسم اللاعب" enterkeyhint="next" />
+              <button type="button" class="player-del" data-del-player="p:${pi}" aria-label="حذف اللاعب">${UI.icon("trash")}</button>
+            </li>`).join("")}
+        </ul>
+        <button type="button" class="btn btn-ghost btn-sm" data-add-player="p">${UI.icon("plus")}إضافة لاعب</button>
+      </div>`;
+      UI.renderSteppers(UI.$('[data-screen="setup"]'));
+      UI.$("#setupError").textContent = "";
+      if (focus) { const el = root.querySelector(`[data-player="${focus}"]`); if (el) el.focus(); }
+      return;
+    }
     root.innerHTML = setup.teams.map((t, ti) => `
       <div class="team-card ${UI.teamClass(ti)}">
         <div class="team-head">
@@ -165,6 +215,11 @@ WB.Local = (() => {
   }
 
   function updateCounts() {
+    if (solo()) {
+      const c = UI.$("#setupTeams .team-count");
+      if (c) c.textContent = `${setup.players.filter((p) => p.trim()).length} لاعبين`;
+      return;
+    }
     UI.$$("#setupTeams .team-card").forEach((card, ti) => {
       card.querySelector(".team-count").textContent = `${setup.teams[ti].players.filter((p) => p.trim()).length} لاعبين`;
     });
@@ -201,8 +256,8 @@ WB.Local = (() => {
       const t = e.target;
       if (t.dataset.teamName !== undefined) setup.teams[+t.dataset.teamName].name = t.value;
       if (t.dataset.player) {
-        const [ti, pi] = t.dataset.player.split(":").map(Number);
-        setup.teams[ti].players[pi] = t.value;
+        const [ti, pi] = parseSlot(t.dataset.player);
+        listOf(ti)[pi] = t.value;
         updateCounts();
       }
       Store.saveSetup(setup);
@@ -210,8 +265,8 @@ WB.Local = (() => {
     root.addEventListener("keydown", (e) => {
       if (e.key !== "Enter" || !e.target.dataset.player) return;
       e.preventDefault();
-      const [ti, pi] = e.target.dataset.player.split(":").map(Number);
-      const list = setup.teams[ti].players;
+      const [ti, pi] = parseSlot(e.target.dataset.player);
+      const list = listOf(ti);
       if (pi === list.length - 1) {
         if (!e.target.value.trim()) return;
         list.push("");
@@ -223,14 +278,14 @@ WB.Local = (() => {
       const add = e.target.closest("[data-add-player]");
       const del = e.target.closest("[data-del-player]");
       if (add) {
-        const ti = +add.dataset.addPlayer;
-        setup.teams[ti].players.push("");
+        const ti = add.dataset.addPlayer === "p" ? "p" : +add.dataset.addPlayer;
+        listOf(ti).push("");
         Store.saveSetup(setup);
-        renderSetup(`${ti}:${setup.teams[ti].players.length - 1}`);
+        renderSetup(`${ti}:${listOf(ti).length - 1}`);
         Sound.play("tap");
       } else if (del) {
-        const [ti, pi] = del.dataset.delPlayer.split(":").map(Number);
-        setup.teams[ti].players.splice(pi, 1);
+        const [ti, pi] = parseSlot(del.dataset.delPlayer);
+        listOf(ti).splice(pi, 1);
         Store.saveSetup(setup);
         renderSetup();
       }
@@ -238,6 +293,12 @@ WB.Local = (() => {
   }
 
   function validate() {
+    if (solo()) {
+      const names = setup.players.map((p) => p.trim()).filter(Boolean);
+      if (names.length < 3) return { error: "تحتاجون ٣ لاعبين على الأقل: واحد يشرح والباقي يتنافسون." };
+      if (new Set(names).size !== names.length) return { error: "فيه اسم لاعب مكرر، فرّق بينهم عشان ما تلخبطون." };
+      return { players: names };
+    }
     const teams = setup.teams.map((t) => ({ name: t.name.trim(), players: t.players.map((p) => p.trim()).filter(Boolean) }));
     if (teams.some((t) => !t.name)) return { error: "اكتب اسم لكل فريق." };
     if (teams[0].name === teams[1].name) return { error: "خلّ أسماء الفرق مختلفة." };
@@ -263,8 +324,12 @@ WB.Local = (() => {
     start() {
       const v = validate();
       if (v.error) { UI.$("#setupError").textContent = v.error; Sound.vibrate(80); return; }
-      const teams = v.teams.map((t) => ({ name: t.name, players: t.players.map((name) => ({ id: Engine.uid(), name })) }));
-      s = Engine.create(teams, Store.settings);
+      if (v.players) {
+        s = Engine.createSolo(v.players.map((name) => ({ id: Engine.uid(), name })), Store.settings);
+      } else {
+        const teams = v.teams.map((t) => ({ name: t.name, players: t.players.map((name) => ({ id: Engine.uid(), name })) }));
+        s = Engine.create(teams, Store.settings);
+      }
       word = null;
       Engine.beginTurn(s);
       Sound.play("start");
@@ -324,8 +389,16 @@ WB.Local = (() => {
     /** أثناء الشرح: جابوها = نقطة لفريق الشارح. ما جابوها = يبدأ وقت السرقة */
     verdict(got) {
       if (!s || s.phase !== "play") return;
-      if (got) finish(s.turnTeam);
+      if (Engine.isSolo(s)) finishSolo(got);
+      else if (got) finish(s.turnTeam);
       else startSteal();
+    },
+
+    /** تغيير نوع المباراة من شاشة اللاعبين */
+    setMode(mode) {
+      if (mode !== "solo" && mode !== "teams") return;
+      Store.set("gameMode", mode);
+      renderSetup();
     },
 
     /** وقت السرقة: الشارح يحدد سرقوها ("other") أو لا ("none").
@@ -371,7 +444,9 @@ WB.Local = (() => {
       if (!s) return;
       if (key === "roundTime") s.settings.roundTime = Store.settings.roundTime;
       if (key === "stealTime") s.settings.stealTime = Store.settings.stealTime;
-      if (key === "target") { s.settings.target = Store.settings.target; Engine.checkWin(s); }
+      if (key === "target" && !Engine.isSolo(s)) { s.settings.target = Store.settings.target; Engine.checkWin(s); }
+      // الجولات: ما تنزل تحت الجولة الحالية (اللي بدأت ما تنقطع)
+      if (key === "rounds" && Engine.isSolo(s)) s.settings.rounds = Math.max(Store.settings.rounds, s.cycle || 1);
       if (key === "categories") s.settings.categories = Store.settings.categories.slice();
       save();
       UI.updateBar(s);
@@ -379,6 +454,7 @@ WB.Local = (() => {
 
     canEditSettings: () => true,
     inGame: () => !!s,
+    mode: () => (s ? (Engine.isSolo(s) ? "solo" : "teams") : Store.settings.gameMode),
     render,
 
     /** بعد تحديث الصفحة: نرجع لنفس المباراة بصمت */

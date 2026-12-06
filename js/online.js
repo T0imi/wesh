@@ -123,9 +123,12 @@ WB.Online = (() => {
       hostId: me.id,
       rev: 0,
       teamNames: setup.teams.map((t) => t.name || ""),
-      settings: { roundTime: Store.settings.roundTime, stealTime: Store.settings.stealTime, target: Store.settings.target, categories: Store.settings.categories.slice() }
+      mode: Store.settings.gameMode === "solo" ? "solo" : "teams", // نوع المباراة اللي بتبدأ
+      settings: { roundTime: Store.settings.roundTime, stealTime: Store.settings.stealTime, target: Store.settings.target, rounds: Store.settings.rounds, categories: Store.settings.categories.slice() }
     };
   }
+  /** غرفة الانتظار على «كل واحد لحاله»؟ (أو المباراة نفسها) */
+  const soloRoom = () => !!(st && (st.phase === "lobby" ? st.mode === "solo" : Engine.isSolo(st)));
 
   function broadcast() {
     if (!tx || !st) return;
@@ -140,7 +143,7 @@ WB.Online = (() => {
   }
 
   function teamSizes(useGame) {
-    if (useGame && st && st.teams) return st.teams.map((t) => t.players.filter((p) => !p.off).length);
+    if (useGame && st && st.teams && !Engine.isSolo(st)) return st.teams.map((t) => t.players.filter((p) => !p.off).length);
     return [0, 1].map((i) => roster.filter((r) => r.team === i).length);
   }
   const smaller = (sizes) => (sizes[1] < sizes[0] ? 1 : 0);
@@ -157,10 +160,12 @@ WB.Online = (() => {
   /** فحص دوري عند المضيف: انتهاء الوقت، والشارح المنقطع */
   function hostTick() {
     const s = st;
-    if (!isHost() || !s || !s.teams) return;
+    if (!isHost() || !Engine.inMatch(s)) return;
+    const solo = Engine.isSolo(s);
     const now = Date.now();
     // الوقت خلص ومحد بلّغ (مثلاً جوال الشارح بالخلفية): نبدأ السرقة
-    if (s.phase === "play" && s.endsAt && now > s.endsAt + 1500) { Engine.startSteal(s, now); commit(); return; }
+    // (كل واحد لحاله ما فيه سرقة: الشارح يحدد جابوها أو لا)
+    if (!solo && s.phase === "play" && s.endsAt && now > s.endsAt + 1500) { Engine.startSteal(s, now); commit(); return; }
     const ex = Engine.explainer(s);
     // الشارح طلع نهائياً (خلصت مهلته) وهو ما اختار مين جابها: النقطة تبقى للفريق،
     // وما تنحسب لأحد في لوحة النقاط، واللعبة تكمل بدون ما توقف
@@ -169,7 +174,8 @@ WB.Online = (() => {
     }
     const live = ["turn", "reveal", "play", "steal"].includes(s.phase);
     // ما كان فيه أحد متصل من الفريق، ورجع واحد منهم: نختار شارح ونكمل
-    if (s.phase === "turn" && !ex && s.teams[s.turnTeam].players.some((p) => !p.off)) { Engine.beginTurn(s); commit(); return; }
+    const someoneBack = solo ? s.players.some((p) => !p.off) : s.teams[s.turnTeam].players.some((p) => !p.off);
+    if (s.phase === "turn" && !ex && someoneBack) { Engine.beginTurn(s); commit(); return; }
     if (live && ex && ex.off) {
       if (!offlineSince || offlineSince.id !== ex.id || offlineSince.round !== s.round) offlineSince = { id: ex.id, round: s.round, at: now };
       else if (now - offlineSince.at > OFFLINE_SKIP_MS) { offlineSince = null; Engine.beginTurn(s); commit(); }
@@ -180,8 +186,9 @@ WB.Online = (() => {
 
   function hostAction(from, a) {
     const s = st;
-    if (!s || !s.teams) return;
+    if (!Engine.inMatch(s)) return;
     const isEx = s.explainerId === from;
+    const solo = Engine.isSolo(s);
     switch (a.act) {
       case "ready":
         if (s.phase === "turn" && isEx) { s.phase = "reveal"; commit(); }
@@ -192,13 +199,15 @@ WB.Online = (() => {
       case "verdict":
         // أثناء الشرح: جابوها = نقطة لفريق الشارح. ما جابوها = يبدأ وقت السرقة
         if (s.phase === "play" && isEx) {
-          if (a.got) { Engine.record(s, s.turnTeam, cleanWord(a.word)); commit(); }
+          // كل واحد لحاله: جابوها أو محد جابها، بدون سرقة
+          if (solo) { Engine.recordSolo(s, !!a.got, cleanWord(a.word)); commit(); }
+          else if (a.got) { Engine.record(s, s.turnTeam, cleanWord(a.word)); commit(); }
           else { Engine.startSteal(s); commit(); }
         }
         break;
       case "timeup":
         // جهاز الشارح يبلغ إن الوقت خلص (والمضيف يتأكد بنفسه بعد في hostTick)
-        if (s.phase === "play" && isEx) { Engine.startSteal(s); commit(); }
+        if (s.phase === "play" && isEx && !solo) { Engine.startSteal(s); commit(); }
         break;
       case "award":
         // وقت السرقة: الشارح يحدد سرقوها أو لا. فريق الشارح ما له نقطة بعد وقته
@@ -240,10 +249,10 @@ WB.Online = (() => {
 
   /** مزامنة قائمة المتصلين مع لاعبي المباراة */
   function reconcile() {
-    if (!st || !st.teams) return false;
+    if (!Engine.inMatch(st)) return false;
     let changed = false;
     const inGame = new Map();
-    st.teams.forEach((t) => t.players.forEach((p) => inGame.set(p.id, p)));
+    Engine.allPlayers(st).forEach((p) => inGame.set(p.id, p));
     const online = new Map(roster.map((r) => [r.id, r]));
     for (const [id, p] of inGame) {
       const r = online.get(id);
@@ -255,6 +264,14 @@ WB.Online = (() => {
     }
     for (const r of roster) {
       if (inGame.has(r.id)) continue;
+      // كل واحد لحاله: اللاعب الجديد يدخل، وياخذ دوره بنفس الجولة
+      if (Engine.isSolo(st)) {
+        st.players.push({ id: r.id, name: r.name });
+        st.scores[r.id] = 0;
+        if (st.phase !== "win") st.queue.push(r.id);
+        changed = true;
+        continue;
+      }
       const ti = r.team === 0 || r.team === 1 ? r.team : smaller(teamSizes(true));
       st.teams[ti].players.push({ id: r.id, name: r.name });
       changed = true;
@@ -285,7 +302,7 @@ WB.Online = (() => {
     } else {
       localEndsAt = st.endsAt;
     }
-    if (st.teams) {
+    if (st.teams && !Engine.isSolo(st)) {
       const ti = st.teams.findIndex((t) => t.players.some((p) => p.id === me.id));
       if (ti !== -1 && me.team !== ti) { me.team = ti; tx.track(me); saveRoom(); }
     }
@@ -298,7 +315,7 @@ WB.Online = (() => {
       عشان لو صار شارح ما يطلّع كلمة انلعبت قبل، حتى في يوم ثاني */
   let playedSig = "";
   function syncPlayed() {
-    if (!st || !st.teams) return;
+    if (!Engine.inMatch(st)) return;
     const sig = `${st.gameId}:${(st.usedWords || []).length}`;
     if (sig === playedSig) return;
     playedSig = sig;
@@ -442,10 +459,13 @@ WB.Online = (() => {
     }
     UI.updateBar(st);
     if (UI.current() === "settings") return;
+    const who = (p) => `${p.id}${p.off ? 0 : p.away ? 2 : 1}${p.name}`;
     const key = JSON.stringify([
-      st.gameId, st.phase, st.round, st.explainerId, st.winner, st.settings.target,
-      st.lastResult ? [st.lastResult.credit, st.lastResult.guesserId] : null,
-      st.teams.map((t) => [t.name, t.score, t.players.map((p) => `${p.id}${p.off ? 0 : p.away ? 2 : 1}${p.name}`)])
+      st.gameId, st.phase, st.round, st.explainerId, st.winner, st.settings.target, st.settings.rounds, st.cycle,
+      st.lastResult ? [st.lastResult.credit, st.lastResult.guesserId, st.lastResult.got, st.lastResult.to] : null,
+      Engine.isSolo(st)
+        ? [st.players.map(who), st.scores]
+        : st.teams.map((t) => [t.name, t.score, t.players.map(who)])
     ]);
     if (key === lastKey) return;
     lastKey = key;
@@ -470,7 +490,8 @@ WB.Online = (() => {
           UI.renderTurn({
             state: st, role: "other", myTeam: me.team,
             offlineNote: !ex
-              ? `ما فيه أحد متصل من فريق ${st.teams[st.turnTeam].name}. اللعبة تكمل أول ما يرجع واحد منهم.`
+              ? (Engine.isSolo(st) ? "ما فيه أحد متصل يشرح الحين. اللعبة تكمل أول ما يرجع واحد."
+                : `ما فيه أحد متصل من فريق ${st.teams[st.turnTeam].name}. اللعبة تكمل أول ما يرجع واحد منهم.`)
               : ex.away || ex.off ? "الشارح انقطع اتصاله… ننتظره ٢٠ ثانية، وإذا ما رجع الدور ينتقل لغيره." : ""
           });
           UI.show("turn");
@@ -488,7 +509,7 @@ WB.Online = (() => {
       case "result": {
         const canNext = isHost() || (st.lastResult && st.lastResult.explainerId === me.id);
         UI.Timer.stop();
-        UI.renderResult({ state: st, canNext, canCredit: canCredit(), canFix: canFix(), waitText: "بانتظار الشارح أو المضيف يكمّل" });
+        UI.renderResult({ state: st, canNext, canCredit: canCredit(), canFix: canFix(), meId: me.id, waitText: "بانتظار الشارح أو المضيف يكمّل" });
         UI.show("result");
         break;
       }
@@ -507,6 +528,15 @@ WB.Online = (() => {
     if (!st || timeUpShown) return;
     timeUpShown = true;
     const amEx = st.explainerId === me.id;
+    // كل واحد لحاله: ما فيه سرقة. الشارح يحدد جابوها أو لا، والباقين ينتظرون
+    if (Engine.isSolo(st)) {
+      if (st.phase === "play") {
+        UI.soloTimeUp(amEx);
+        Sound.play("timeUp");
+        Sound.vibrate([220, 90, 220]);
+      }
+      return;
+    }
     if (st.phase === "play") {
       if (amEx) act({ act: "timeup" });
     } else if (st.phase === "steal") {
@@ -534,7 +564,36 @@ WB.Online = (() => {
     const focusTeam = ae && ae.dataset ? ae.dataset.lobbyTeamName : undefined;
     const sel = focusTeam !== undefined ? [ae.selectionStart, ae.selectionEnd] : null;
 
-    UI.$("#lobbyTeams").innerHTML = [0, 1].map((i) => {
+    // نوع المباراة: المضيف يختار، والباقين يشوفون اختياره
+    const solo = soloRoom();
+    UI.setMode(solo ? "solo" : "teams");
+    UI.$("#lobbyMode").innerHTML = `
+      <div class="game-mode" role="radiogroup" aria-label="نوع المباراة">
+        <button type="button" role="radio" data-game-mode="teams" aria-checked="${!solo}" ${isHost() ? "" : "disabled"}><span>⚔️</span>فريقين</button>
+        <button type="button" role="radio" data-game-mode="solo" aria-checked="${solo}" ${isHost() ? "" : "disabled"}><span>👤</span>كل واحد لحاله</button>
+      </div>
+      ${solo ? `<p class="mode-note">اللعبة تختار شارح بالقرعة ويشرح للكل. اللي يجيبها ياخذ نقطة والشارح ياخذ نقطة، وإذا محد جابها تنقص من الشارح نقطة.</p>` : ""}
+      ${!isHost() ? `<p class="mode-note">المضيف يختار نوع المباراة.</p>` : ""}`;
+
+    if (solo) {
+      UI.$("#lobbyTeams").innerHTML = `
+      <div class="team-card solo">
+        <div class="team-head">
+          <span class="team-dot"></span>
+          <h3 style="flex:1">اللاعبين</h3>
+          <span class="team-count">${roster.length} لاعبين</span>
+        </div>
+        <ul class="players">
+          ${roster.map((p) => `
+            <li class="player${p.away ? " offline" : ""}">
+              <span class="name">${UI.esc(p.name)}</span>
+              ${p.away ? `<span class="tag away">انقطع…</span>` : ""}
+              ${p.host ? `<span class="tag host">${UI.icon("crown")}المضيف</span>` : ""}
+              ${p.id === me.id ? `<span class="tag me">أنت</span>` : ""}
+            </li>`).join("")}
+        </ul>
+      </div>`;
+    } else UI.$("#lobbyTeams").innerHTML = [0, 1].map((i) => {
       const list = roster.filter((r) => r.team === i);
       const name = st.teamNames[i] || `فريق ${i + 1}`;
       return `
@@ -568,15 +627,25 @@ WB.Online = (() => {
 
     const panel = UI.$("#lobbySettings");
     const s = st.settings;
+    const rounds = s.rounds || Store.settings.rounds;
+    const roundsText = rounds === 1 ? "جولة وحدة" : rounds === 2 ? "جولتين" : `${rounds} جولات`;
     if (isHost()) {
-      panel.innerHTML = `
-        <div class="panel-row"><label>وقت الجولة</label><div class="stepper" data-stepper="roundTime"></div></div>
+      panel.innerHTML = solo
+        ? `
+        <div class="panel-row"><label>وقت الدور</label><div class="stepper" data-stepper="roundTime"></div></div>
+        <div class="panel-row"><label>عدد الجولات <small class="muted">(كم مرة يشرح كل واحد)</small></label><div class="stepper" data-stepper="rounds"></div></div>`
+        : `
+        <div class="panel-row"><label>وقت الدور</label><div class="stepper" data-stepper="roundTime"></div></div>
         <div class="panel-row"><label>وقت السرقة</label><div class="stepper" data-stepper="stealTime"></div></div>
         <div class="panel-row"><label>نقاط الفوز</label><div class="stepper" data-stepper="target"></div></div>`;
       UI.renderSteppers(panel);
     } else {
-      panel.innerHTML = `
-        <div class="panel-row"><span>وقت الجولة</span><b>${s.roundTime} ثانية</b></div>
+      panel.innerHTML = solo
+        ? `
+        <div class="panel-row"><span>وقت الدور</span><b>${s.roundTime} ثانية</b></div>
+        <div class="panel-row"><span>عدد الجولات</span><b>${roundsText}</b></div>`
+        : `
+        <div class="panel-row"><span>وقت الدور</span><b>${s.roundTime} ثانية</b></div>
         <div class="panel-row"><span>وقت السرقة</span><b>${WB.Engine.stealSec(st)} ${WB.Engine.stealSec(st) <= 10 ? "ثواني" : "ثانية"}</b></div>
         <div class="panel-row"><span>نقاط الفوز</span><b>${s.target} نقاط</b></div>`;
     }
@@ -769,6 +838,18 @@ WB.Online = (() => {
 
     start() {
       if (!isHost() || !st || st.phase !== "lobby") return;
+      if (soloRoom()) {
+        const err = UI.$("#lobbyError");
+        const players = roster.map((r) => ({ id: r.id, name: r.name }));
+        if (players.length < 3) { err.textContent = "تحتاجون ٣ لاعبين على الأقل: واحد يشرح والباقي يتنافسون."; Sound.vibrate(80); return; }
+        err.textContent = "";
+        const { hostId, rev } = st;
+        st = Engine.createSolo(players, { ...st.settings, rounds: st.settings.rounds || Store.settings.rounds });
+        Object.assign(st, { hostId, rev, gameId: Engine.uid(), history: Words.usedIds().slice(0, 300) });
+        Engine.beginTurn(st);
+        commit();
+        return;
+      }
       const teams = [0, 1].map((i) => ({
         name: (st.teamNames[i] || "").trim() || `فريق ${i + 1}`,
         players: roster.filter((r) => r.team === i).map((r) => ({ id: r.id, name: r.name }))
@@ -846,11 +927,22 @@ WB.Online = (() => {
     rematch() { act({ act: "rematch" }); },
 
     applySetting(key) {
-      if (!isHost() || !st || !["roundTime", "stealTime", "target", "categories"].includes(key)) return;
+      if (!isHost() || !st || !["roundTime", "stealTime", "target", "rounds", "categories"].includes(key)) return;
       st.settings[key] = key === "categories" ? Store.settings.categories.slice() : Store.settings[key];
+      // الجولات وسط المباراة: ما تنزل تحت الجولة الحالية
+      if (key === "rounds" && Engine.isSolo(st)) st.settings.rounds = Math.max(Store.settings.rounds, st.cycle || 1);
       if (key === "target") Engine.checkWin(st);
       commit();
     },
+
+    /** المضيف يغيّر نوع المباراة في غرفة الانتظار */
+    setMode(mode) {
+      if (!isHost() || !st || st.phase !== "lobby" || (mode !== "solo" && mode !== "teams")) return;
+      st.mode = mode;
+      Store.set("gameMode", mode);
+      commit();
+    },
+    mode: () => (st && st.phase !== "lobby" ? (Engine.isSolo(st) ? "solo" : "teams") : (st && st.mode) || Store.settings.gameMode),
 
     canEditSettings: () => !connected() || isHost(),
     settingsValues: () => (st ? st.settings : null),
@@ -861,7 +953,8 @@ WB.Online = (() => {
     debug: () => ({
       me, roster: roster.map((r) => ({ id: r.id, name: r.name, team: r.team, host: r.host })),
       phase: st && st.phase, explainerId: st && st.explainerId,
-      players: st && st.teams ? st.teams.map((t) => t.players.map((p) => ({ name: p.name, off: !!p.off }))) : null,
+      players: Engine.inMatch(st) ? Engine.allPlayers(st).map((p) => ({ name: p.name, off: !!p.off })) : null,
+      scores: st && st.scores,
       offlineSince,
       burned: st && st.burned ? st.burned.length : 0,
       history: st && st.history ? st.history.length : 0,
