@@ -284,7 +284,8 @@ addEventListener("resize", fit); fit();
 const cv = document.getElementById("dust"), cx = cv.getContext("2d");
 cv.width = 1080; cv.height = 1920;
 const dots = Array.from({ length: 70 }, () => ({ x: Math.random() * 1080, y: Math.random() * 1920, r: 1.5 + Math.random() * 4, v: .3 + Math.random() * .8, c: Math.random() < .5 ? "143,123,255" : "63,224,181", a: .2 + Math.random() * .5 }));
-(function dust() { cx.clearRect(0, 0, 1080, 1920); for (const d of dots) { d.y -= d.v; if (d.y < -10) { d.y = 1930; d.x = Math.random() * 1080; } cx.beginPath(); cx.arc(d.x, d.y, d.r, 0, 7); cx.fillStyle = `rgba(${d.c},${d.a})`; cx.fill(); } requestAnimationFrame(dust); })();
+let dustLast = performance.now();
+(function dust() { const now = performance.now(), k = Math.min(4, (now - dustLast) / 16.7); dustLast = now; cx.clearRect(0, 0, 1080, 1920); for (const d of dots) { d.y -= d.v * k; if (d.y < -10) { d.y = 1930; d.x = Math.random() * 1080; } cx.beginPath(); cx.arc(d.x, d.y, d.r, 0, 7); cx.fillStyle = `rgba(${d.c},${d.a})`; cx.fill(); } requestAnimationFrame(dust); })();
 
 /* ===== الجدول الزمني (بالثواني) ===== */
 const SHORT = [["s1", 0, 2.6], ["s2", 2.6, 6], ["s3", 6, 10], ["s4", 10, 13.2], ["s5", 13.2, 16.4], ["s6", 16.4, 20.5]];
@@ -392,6 +393,8 @@ const SHOTS = {
   gReveal() {
     const U = G.WB.UI;
     U.updateBar(state()); U.renderReveal(word("كبسة")); U.setSkip(true, true); U.setReport(true, 3); U.show("reveal"); top0();
+    // نوقف هزّة الكرت قبل الضغطة بلحظة، عشان القلبة تتحرك مثل ما هي باللعبة
+    after(1.05, () => $g("#revealCard").classList.remove("nudge"));
     after(1.2, () => { tapOn("#revealCard"); $g("#revealCard").click(); });
   },
   gSkip() {
@@ -438,7 +441,12 @@ const SHOTS = {
     s.teams[0].score = 10; s.teams[1].score = 7;
     s.lastResult = { to: 0, got: true, stolen: false, team: 0, word: "كبسة", explainerName: "أحمد", explainerId: "a1", credit: "done", guesserId: "a2" };
     U.updateBar(s); U.renderWin({ state: s, canAct: true, canCredit: true, canFix: false }); U.show("win"); top0();
-    after(2.2, () => { const b = $g("#winView .board"); if (b) G.scrollTo({ top: b.offsetTop - 70, behavior: "smooth" }); });
+    // نزلة ناعمة للوحة النقاط (بمؤقت عادي عشان تمشي بنفس سرعة الفيديو)
+    after(2.2, () => {
+      const b = $g("#winView .board"); if (!b) return;
+      const to = b.offsetTop - 70, t0 = performance.now(), ease = (x) => 1 - Math.pow(1 - x, 3);
+      const id = setInterval(() => { const x = Math.min(1, (performance.now() - t0) / 900); G.scrollTo(0, to * ease(x)); if (x >= 1) clearInterval(id); }, 16);
+    });
   }
 };
 const PHONE_SCENES = Object.keys(SHOTS).filter((k) => k[0] === "g");
@@ -569,10 +577,21 @@ if (params.has("render")) {
   startBtn.style.display = "none";
   Promise.all([document.fonts.ready, gameReady]).then(() => { window.renderReady = true; });
   window.renderInfo = () => ({ end: END });
-  window.beginRender = () => {
-    const base = performance.now();
-    shown = null;
-    (function frame() { const t = (performance.now() - base) / 1000; tick(t); if (t < END + 1) requestAnimationFrame(frame); })();
+  let base = 0;
+  window.beginRender = () => { base = performance.now(); shown = null; };
+  // قبل كل لقطة: نحرّك الإعلان، ونوقف كل حركات CSS (هنا وداخل اللعبة) ونحطها بالضبط
+  // على مكانها حسب ساعة الفيديو. بدون كذا المتصفح يشغّلها بالساعة الحقيقية فتطلع أسرع.
+  const born = new WeakMap();
+  window.renderStep = () => {
+    const now = performance.now();
+    tick((now - base) / 1000);
+    for (const doc of G ? [document, G.document] : [document]) {
+      void doc.documentElement.offsetHeight; // نحدّث الستايل عشان الحركات الجديدة تنخلق الحين
+      for (const a of doc.getAnimations()) {
+        if (!born.has(a)) { born.set(a, now); a.pause(); }
+        a.currentTime = now - born.get(a);
+      }
+    }
   };
   window.renderAudio = async () => {
     const rate = 48000, ctx = new OfflineAudioContext(2, Math.ceil(rate * (END + .5)), rate);
