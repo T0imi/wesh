@@ -1,0 +1,573 @@
+<!doctype html>
+<!-- إعلان «وش الكلمة؟» — طولي (٩:١٦) لتيك توك والريلز. الموسيقى والمؤثرات تتولّد بالكود (ما فيها حقوق).
+     promo.html            ← الإعلان القصير (٢٠ ثانية)
+     promo.html?long=1     ← الإعلان الشارح (حوالي ٧٢ ثانية): يشرح اللعبة خطوة خطوة بشاشات اللعبة الحقيقية.
+                              الجوال اللي بالإعلان فيه اللعبة نفسها، فلازم يفتح من سيرفر مو من الملف مباشرة:
+                              من الموقع:  https://t0imi.github.io/wesh/tools/promo.html?long=1
+                              أو من جهازك: node tools/serve.js  ثم  http://localhost:5577/tools/promo.html?long=1
+     ?at=12                ← لقطة ثابتة عند الثانية ١٢ (للمعاينة بدون صوت)
+     افتحه، شغّل تسجيل الشاشة، واضغط «ابدأ». -->
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<title>إعلان وش الكلمة؟</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@500;700&family=Lalezar&display=block" rel="stylesheet" />
+<style>
+  :root { --bg:#0b0c12; --violet:#8f7bff; --violet-d:#6a55f0; --mint:#3fe0b5; --text:#eef0f7; --muted:#9aa0b8; --gold:#ffc35c; --red:#ff6b7a; --card:#151823; --line:#262a3d; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: #000; overflow: hidden; }
+  body { font-family: "IBM Plex Sans Arabic", sans-serif; color: var(--text); }
+
+  /* المسرح: ١٠٨٠×١٩٢٠ ونصغّره ليناسب الشاشة */
+  #stage { position: absolute; left: 50%; top: 50%; width: 1080px; height: 1920px; overflow: hidden; transform-origin: center;
+    background: radial-gradient(70% 45% at 85% 5%, rgba(143,123,255,.35), transparent 70%),
+                radial-gradient(60% 40% at 5% 95%, rgba(63,224,181,.22), transparent 70%), var(--bg); }
+  #dust { position: absolute; inset: 0; }
+  .scene { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 56px; text-align: center; padding: 110px; opacity: 0; pointer-events: none; z-index: 2; }
+  .scene.on { opacity: 1; }
+  /* مشاهد فيها الجوال: الكلام فوق، والجوال تحت */
+  .scene.ph { align-content: start; padding-top: 130px; gap: 30px; }
+  .scene.ph .caption { font-size: 62px; }
+  .scene.ph .sub { font: 700 46px "IBM Plex Sans Arabic"; color: var(--muted); }
+
+  .big { font-family: "Lalezar", sans-serif; font-weight: 400; line-height: 1.25; }
+  .caption { font: 700 64px "IBM Plex Sans Arabic"; line-height: 1.5; }
+  .caption em, .big em { font-style: normal; color: var(--gold); }
+  .step { font: 700 46px "IBM Plex Sans Arabic"; color: var(--violet); padding: 14px 44px; border-radius: 999px; background: rgba(143,123,255,.14); border: 3px solid rgba(143,123,255,.4); }
+  .pop { animation: pop .55s cubic-bezier(.2,1.6,.4,1) both; }
+  .rise { animation: rise .6s cubic-bezier(.2,.9,.2,1) both; }
+  .d1 { animation-delay: .25s; } .d2 { animation-delay: .5s; } .d3 { animation-delay: .75s; } .d4 { animation-delay: 1s; }
+  @keyframes pop { from { transform: scale(.4); opacity: 0; } }
+  @keyframes rise { from { transform: translateY(80px); opacity: 0; } }
+  @keyframes shake { 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+  .shake { animation: pop .55s cubic-bezier(.2,1.6,.4,1) both, shake .5s ease-in-out .6s 2; }
+
+  /* الخطّاف */
+  #s1 .big { font-size: 128px; }
+  #s1 .big span { color: var(--mint); }
+  .emoji { font-size: 220px; animation: pop .5s cubic-bezier(.2,1.6,.4,1) .35s both, wobble 1s ease-in-out .9s infinite; }
+  @keyframes wobble { 50% { transform: rotate(-10deg) scale(1.06); } }
+
+  /* الشعار */
+  .logo { font: 400 150px "Lalezar"; display: flex; align-items: center; gap: 26px; white-space: nowrap; }
+  .logo .w { background: linear-gradient(100deg,#fff 30%,#cfc6ff 60%,var(--violet)); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .3em; margin-bottom: -.3em; }
+  .logo .q { display: inline-grid; place-items: center; width: 140px; height: 140px; border-radius: 40px; background: var(--mint); color: #05241b; font-size: 115px; transform: rotate(-10deg); box-shadow: 0 30px 80px -10px rgba(63,224,181,.7); }
+  .logo.sm { font-size: 104px; gap: 18px; } .logo.sm .q { width: 96px; height: 96px; border-radius: 28px; font-size: 80px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 22px; justify-content: center; }
+  .chip { font: 700 50px "IBM Plex Sans Arabic"; padding: 20px 40px; border-radius: 999px; background: var(--card); border: 3px solid var(--line); }
+
+  /* الجوال اللي فيه اللعبة الحقيقية (٣٩٠×٨٤٤ مكبّر ١٫٤ مرة) */
+  #phone { position: absolute; left: 50%; top: 600px; width: 578px; height: 1214px; padding: 12px; border-radius: 76px; background: #10121a; border: 4px solid #2c3048;
+    box-shadow: 0 60px 160px rgba(106,85,240,.4), inset 0 0 0 2px rgba(255,255,255,.04); z-index: 1; opacity: 0; transform: translate(-50%, 90px) scale(.96);
+    transition: opacity .45s ease, transform .6s cubic-bezier(.2,.9,.2,1); }
+  #phone.on { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  #phone .screen { width: 100%; height: 100%; border-radius: 64px; overflow: hidden; position: relative; background: #0b0c12; }
+  #phone iframe { width: 390px; height: 844px; border: 0; transform: scale(1.4); transform-origin: top right; position: absolute; top: 0; right: 0; }
+  /* إصبع يضغط على الشاشة */
+  .tap { position: absolute; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%; background: rgba(255,255,255,.35); border: 4px solid rgba(255,255,255,.8); z-index: 5; pointer-events: none; animation: tap .7s ease-out both; }
+  @keyframes tap { from { transform: scale(1.6); opacity: 0; } 40% { transform: scale(.85); opacity: 1; } to { transform: scale(1.1); opacity: 0; } }
+  #noGame { position: absolute; inset: 0; display: none; place-items: center; text-align: center; padding: 60px; font: 700 34px/1.7 "IBM Plex Sans Arabic"; color: var(--gold); }
+  #phone.blocked #noGame { display: grid; }
+
+  /* تخمينات الفريق حول الجوال */
+  #bubbles { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+  .guess { position: absolute; font: 700 66px "IBM Plex Sans Arabic"; padding: 20px 44px; border-radius: 999px; background: #1c1f2e; border: 3px solid #3a3f5a; box-shadow: 0 20px 50px rgba(0,0,0,.5); animation: pop .45s cubic-bezier(.2,1.6,.4,1) both; }
+  .guess.ok { background: var(--mint); color: #062018; border-color: transparent; }
+  .confetti i { position: absolute; top: -40px; width: 26px; height: 40px; border-radius: 8px; animation: fall 2.6s linear both; }
+  @keyframes fall { to { transform: translateY(2100px) rotate(720deg); } }
+
+  /* القصير: الجوال والكرت المرسومين */
+  .phone { width: 560px; height: 960px; border-radius: 80px; background: #12141d; border: 10px solid #23263a; box-shadow: 0 60px 140px rgba(106,85,240,.35); display: grid; place-items: center; align-content: center; gap: 40px; }
+  .card { width: 420px; height: 540px; border-radius: 48px; position: relative; }
+  .card .face { position: absolute; inset: 0; border-radius: 48px; display: grid; place-items: center; }
+  .card .back { background: linear-gradient(160deg,#2a2550,#171a2b); border: 4px solid rgba(143,123,255,.5); font: 400 260px "Lalezar"; color: var(--mint); }
+  .card .front { background: linear-gradient(160deg,#ffffff,#e9e4ff); color: #14121f; transform: scaleX(0); align-content: center; gap: 18px; box-shadow: 0 0 120px rgba(255,255,255,.25); }
+  .card .front small { font: 700 44px "IBM Plex Sans Arabic"; color: var(--violet-d); }
+  .card .front b { font: 400 140px "Lalezar"; }
+  .flip .back { animation: flipOut .3s ease-in .6s both; }
+  .flip .front { animation: flipIn .35s cubic-bezier(.2,1.4,.4,1) .9s both; }
+  @keyframes flipOut { to { transform: scaleX(0); } }
+  @keyframes flipIn { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+  /* القانون */
+  .rules { display: grid; gap: 30px; width: 860px; }
+  .rules div { display: flex; align-items: center; gap: 30px; padding: 40px 50px; border-radius: 44px; background: var(--card); border: 4px solid var(--line); font: 700 66px "IBM Plex Sans Arabic"; text-align: right; }
+  .rules .no { border-color: rgba(255,107,122,.45); } .rules .yes { border-color: rgba(63,224,181,.6); background: rgba(63,224,181,.1); }
+  .rules i { font-style: normal; font-size: 80px; }
+
+  /* القصير: المؤقت */
+  .timer { width: 500px; height: 500px; position: relative; }
+  .timer svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .timer circle { fill: none; stroke-width: 22; }
+  .timer .bg { stroke: #23263a; }
+  .timer .fg { stroke: var(--mint); stroke-linecap: round; stroke-dasharray: 1445; filter: drop-shadow(0 0 18px rgba(63,224,181,.6)); }
+  .timer .num { position: absolute; inset: 0; display: grid; place-items: center; font: 400 220px "Lalezar"; }
+  .timer.hot .fg { stroke: var(--red); filter: drop-shadow(0 0 22px rgba(255,107,122,.7)); }
+  .timer.hot .num { color: var(--red); }
+
+  /* القصير: جابوها */
+  #s4 .big { font-size: 200px; color: var(--mint); text-shadow: 0 0 60px rgba(63,224,181,.5); }
+  .score { display: flex; gap: 40px; }
+  .score div { width: 360px; padding: 40px; border-radius: 48px; background: var(--card); border: 4px solid var(--line); }
+  .score span { display: block; font: 700 50px "IBM Plex Sans Arabic"; color: var(--muted); }
+  .score b { font: 400 190px "Lalezar"; line-height: 1.1; }
+  .score .a b { color: var(--violet); } .score .b b { color: var(--mint); }
+  .bump { animation: bump .6s ease .9s both; }
+  @keyframes bump { 40% { transform: scale(1.4); } }
+
+  /* المميزات والخاتمة */
+  .feat { display: grid; gap: 34px; width: 860px; }
+  .feat div { display: flex; align-items: center; gap: 30px; padding: 38px 48px; border-radius: 44px; background: var(--card); border: 3px solid var(--line); font: 700 60px "IBM Plex Sans Arabic"; text-align: right; }
+  .feat div i { font-style: normal; font-size: 86px; }
+  .tag { font: 700 62px "IBM Plex Sans Arabic"; color: #cfd2e2; line-height: 1.6; }
+  .cta { font: 700 66px "IBM Plex Sans Arabic"; padding: 40px 80px; border-radius: 999px; background: linear-gradient(135deg,var(--violet),var(--violet-d)); box-shadow: 0 30px 90px rgba(106,85,240,.55); animation: pop .55s cubic-bezier(.2,1.6,.4,1) .5s both, pulse 1.2s ease-in-out 1.2s infinite; }
+  @keyframes pulse { 50% { transform: scale(1.06); } }
+  .url { font: 700 54px "IBM Plex Sans Arabic"; color: var(--mint); direction: ltr; }
+
+  /* المعاينة الثابتة (?at=): نوقف الحركات ونعرض الشكل النهائي */
+  #stage.static * { animation: none !important; transition: none !important; }
+  #stage.static .card.flip .back { transform: scaleX(0); }
+  #stage.static .card.flip .front { transform: scaleX(1); }
+
+  /* زر البداية */
+  #start { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.75); z-index: 10; cursor: pointer; text-align: center; color: #fff; font: 700 24px "IBM Plex Sans Arabic"; gap: 14px; align-content: center; }
+  #start b { font: 400 56px "Lalezar"; }
+  #start small { color: #aaa; font-size: 16px; max-width: 440px; line-height: 1.7; }
+  #start.wait { cursor: progress; opacity: .7; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="dust"></canvas>
+
+  <div id="phone"><div class="screen"><iframe id="game" title="اللعبة" tabindex="-1"></iframe>
+    <div id="noGame">الجوال يعرض اللعبة الحقيقية،<br>فافتح الإعلان من السيرفر:<br><span dir="ltr">node tools/serve.js</span></div></div></div>
+  <div id="bubbles"></div>
+
+  <!-- ===== مشاهد مشتركة ===== -->
+  <section class="scene" id="s1">
+    <div class="emoji">🤐</div>
+    <p class="big">جرّبت تشرح كلمة…<br><span>بدون ولا كلمة؟</span></p>
+  </section>
+
+  <section class="scene" id="sRules">
+    <p class="big" style="font-size:110px">القانون الوحيد 👇</p>
+    <div class="rules">
+      <div class="no rise d1"><i>❌</i>لا تتكلم</div>
+      <div class="no rise d2"><i>❌</i>لا تحرّك فمك</div>
+      <div class="yes rise d3"><i>✅</i>اشرح بالإشارة بس 👐</div>
+    </div>
+  </section>
+
+  <section class="scene" id="sCats">
+    <p class="big" style="font-size:112px">أكثر من <span style="color:var(--mint)">٦٥٠</span> كلمة<br>من حياتنا 🇸🇦</p>
+    <div class="chips">
+      <span class="chip pop d1">🍛 أكل</span><span class="chip pop d1">📍 أماكن</span><span class="chip pop d2">👷 مهن</span>
+      <span class="chip pop d2">🐪 حيوانات</span><span class="chip pop d3">📜 أمثال</span><span class="chip pop d3">🎭 مواقف</span>
+      <span class="chip pop d4">🚗 قطع وأجزاء</span><span class="chip pop d4">📦 أشياء</span>
+    </div>
+    <p class="caption rise d4" style="font-size:52px;color:var(--muted)">سهل، ومتوسط، وصعب… وما تتكرر!</p>
+  </section>
+
+  <section class="scene" id="s6">
+    <div class="logo pop"><span class="w">وش الكلمة</span><span class="q">؟</span></div>
+    <p class="tag rise">سهّل الكلمة لفريقك…<br>وتفنّن بالشرح بدون صوت 🤫</p>
+    <div class="cta">العبوها الحين 🔥</div>
+    <p class="url">t0imi.github.io/wesh</p>
+    <p class="caption rise d3" style="font-size:44px;color:var(--muted)">مجانية • بدون تحميل • بدون تسجيل</p>
+  </section>
+
+  <!-- ===== الشارح الطويل: الجوال فيه اللعبة الحقيقية ===== -->
+  <section class="scene ph" id="gHome">
+    <div class="logo sm pop"><span class="w">وش الكلمة</span><span class="q">؟</span></div>
+    <p class="caption rise d1">لعبة جماعية للشلة 🎉<br><em>تمثيل • تخمين • ضحك</em></p>
+  </section>
+
+  <section class="scene ph" id="gMode">
+    <p class="caption rise">العبوها من <em>جوال واحد</em> تتناقلونه…</p>
+    <p class="caption rise d2">أو <em>كل واحد من جواله</em> 📱</p>
+  </section>
+
+  <section class="scene ph" id="gSetup">
+    <div class="step pop">الخطوة ١</div>
+    <p class="caption rise d1">قسّموا نفسكم <em>فريقين</em> ⚔️</p>
+  </section>
+
+  <section class="scene ph" id="gTurn">
+    <div class="step pop">الخطوة ٢</div>
+    <p class="caption rise d1">اللعبة تختار <em>مين يشرح</em> 🎲</p>
+    <p class="sub rise d2">وكل واحد ياخذ دوره</p>
+  </section>
+
+  <section class="scene ph" id="gReveal">
+    <div class="step pop">الخطوة ٣</div>
+    <p class="caption rise d1">الكلمة تطلع <em>للشارح بس</em> 🤫</p>
+  </section>
+
+  <section class="scene ph" id="gSkip">
+    <p class="caption rise">صعبة؟ 😅</p>
+    <p class="caption rise d1">تقدر <em>تتخطاها</em> مرة وحدة بالدور</p>
+  </section>
+
+  <section class="scene ph" id="gPlay">
+    <div class="step pop">الخطوة ٤</div>
+    <p class="caption rise d1">اشرح بالإشارة، وفريقك يخمّن<br>قبل لا <em>يخلص الوقت</em> ⏱️</p>
+  </section>
+
+  <section class="scene ph" id="gGot">
+    <p class="big pop" style="font-size:150px;color:var(--mint)">جابوها! 🎉</p>
+    <p class="caption rise d1">نقطة لفريقك 🔥</p>
+  </section>
+
+  <section class="scene ph" id="gCredit">
+    <p class="caption rise">والشارح يختار <em>مين جابها</em></p>
+    <p class="sub rise d1">وتنحسب له نقطة باسمه 🏅</p>
+  </section>
+
+  <section class="scene ph" id="gSteal">
+    <div class="step pop">الخطوة ٥</div>
+    <p class="caption rise d1">ما جابوها؟ 😈 الفريق الثاني<br>عنده <em>٢٠ ثانية</em> يسرقها!</p>
+  </section>
+
+  <section class="scene ph" id="gWin">
+    <p class="big pop" style="font-size:110px">أول فريق يوصل للهدف <em>يفوز</em> 🏆</p>
+    <p class="sub rise d1">ولوحة النقاط تقول مين نجم الشلة ⭐</p>
+  </section>
+
+  <!-- ===== القصير ===== -->
+  <section class="scene" id="s2">
+    <div class="phone"><div class="card"><div class="inner">
+      <div class="face back">؟</div>
+      <div class="face front"><small>الكلمة</small><b>كبسة</b></div>
+    </div></div></div>
+    <p class="caption">الكلمة تطلع <em>للشارح بس</em> 🤫</p>
+  </section>
+
+  <section class="scene" id="s3">
+    <div class="timer" id="timer">
+      <svg viewBox="0 0 520 520"><circle class="bg" cx="260" cy="260" r="230"/><circle class="fg" id="ring" cx="260" cy="260" r="230"/></svg>
+      <div class="num" id="tnum">10</div>
+    </div>
+    <p class="caption">وفريقك يخمّن قبل لا يخلص الوقت ⏱️</p>
+  </section>
+
+  <section class="scene" id="s4">
+    <p class="big">جابوها! 🎉</p>
+    <div class="score"><div class="a"><span>الصقور</span><b>٣</b></div><div class="b"><span>النشامى</span><b id="sb">٤</b></div></div>
+  </section>
+
+  <section class="scene" id="s5">
+    <div class="feat">
+      <div class="rise"><i>⚔️</i>فريقين ضد بعض</div>
+      <div class="rise d1"><i>📱</i>من جوال واحد أو كل واحد من جواله</div>
+      <div class="rise d2"><i>🎁</i>مجانية وبدون تحميل</div>
+    </div>
+  </section>
+
+  <div class="confetti" id="confetti" style="position:absolute;inset:0;z-index:4;pointer-events:none"></div>
+</div>
+
+<div id="start"><b>▶ ابدأ الإعلان</b><span id="startLen"></span><small>شغّل تسجيل الشاشة أول، بعدين اضغط.<br>للإعادة: اضغط مفتاح R</small></div>
+
+<script>
+const params = new URLSearchParams(location.search);
+const LONG_MODE = params.has("long");
+
+/* ===== التحجيم ===== */
+const stage = document.getElementById("stage");
+function fit() { const k = Math.min(innerWidth / 1080, innerHeight / 1920); stage.style.transform = `translate(-50%, -50%) scale(${k})`; }
+addEventListener("resize", fit); fit();
+
+/* ===== الغبار ===== */
+const cv = document.getElementById("dust"), cx = cv.getContext("2d");
+cv.width = 1080; cv.height = 1920;
+const dots = Array.from({ length: 70 }, () => ({ x: Math.random() * 1080, y: Math.random() * 1920, r: 1.5 + Math.random() * 4, v: .3 + Math.random() * .8, c: Math.random() < .5 ? "143,123,255" : "63,224,181", a: .2 + Math.random() * .5 }));
+(function dust() { cx.clearRect(0, 0, 1080, 1920); for (const d of dots) { d.y -= d.v; if (d.y < -10) { d.y = 1930; d.x = Math.random() * 1080; } cx.beginPath(); cx.arc(d.x, d.y, d.r, 0, 7); cx.fillStyle = `rgba(${d.c},${d.a})`; cx.fill(); } requestAnimationFrame(dust); })();
+
+/* ===== الجدول الزمني (بالثواني) ===== */
+const SHORT = [["s1", 0, 2.6], ["s2", 2.6, 6], ["s3", 6, 10], ["s4", 10, 13.2], ["s5", 13.2, 16.4], ["s6", 16.4, 20.5]];
+const LONG = [
+  ["s1", 0, 3], ["gHome", 3, 7.5], ["gMode", 7.5, 12], ["gSetup", 12, 16.5], ["gTurn", 16.5, 21.5],
+  ["gReveal", 21.5, 26.5], ["sRules", 26.5, 32], ["gSkip", 32, 36.5], ["gPlay", 36.5, 42.5], ["gGot", 42.5, 46.5],
+  ["gCredit", 46.5, 51], ["gSteal", 51, 56.5], ["gWin", 56.5, 62], ["sCats", 62, 66.5], ["s6", 66.5, 72]
+];
+const TL = LONG_MODE ? LONG : SHORT;
+const END = TL[TL.length - 1][2];
+const startOf = (id) => (TL.find((s) => s[0] === id) || [0, 0])[1];
+document.getElementById("startLen").textContent = LONG_MODE ? "الإعلان الشارح • ٧٢ ثانية تقريباً" : "الإعلان القصير • ٢٠ ثانية";
+
+const ar = (n) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
+const later = []; // مؤقّتات المشهد الحالي (تنلغى لما يتغير المشهد)
+const after = (sec, fn) => later.push(setTimeout(fn, sec * 1000));
+
+/* ===== اللعبة الحقيقية داخل الجوال ===== */
+const phone = document.getElementById("phone");
+const frame = document.getElementById("game");
+let G = null; // نافذة اللعبة
+let gid = 0;
+const gameReady = new Promise((resolve) => {
+  if (!LONG_MODE) return resolve(false);
+  if (location.protocol === "file:") { phone.classList.add("blocked"); return resolve(false); }
+  frame.addEventListener("load", () => {
+    try {
+      const w = frame.contentWindow;
+      const wait = () => (w.WB && w.WB.UI && w.WB.Local ? done(w) : setTimeout(wait, 50));
+      const done = (win) => { G = win; tame(); resolve(true); };
+      wait();
+    } catch { phone.classList.add("blocked"); resolve(false); }
+  });
+  frame.src = "../index.html?promo=1";
+});
+
+/** نسكّت اللعبة ونخفي النوافذ عشان ما تخرّب التصوير. وما نحفظ شي في جهازك */
+function tame() {
+  const W = G.WB;
+  W.Sound.play = () => {}; W.Sound.vibrate = () => {};
+  if (W.Awake) W.Awake.set = () => {};
+  const st = G.document.createElement("style");
+  st.textContent = `.modal,.toast,#netBanner{display:none!important} *{scrollbar-width:none!important} *::-webkit-scrollbar{display:none!important} *{cursor:none!important}`;
+  G.document.head.appendChild(st);
+}
+
+const P = (id, name) => ({ id, name });
+function state(extra = {}) {
+  return Object.assign({
+    gameId: "promo" + (++gid),
+    teams: [
+      { name: "الصقور", players: [P("a1", "أحمد"), P("a2", "سارة"), P("a3", "فهد")], score: 6, done: [], last: null },
+      { name: "النشامى", players: [P("b1", "خالد"), P("b2", "نورة"), P("b3", "بدر")], score: 5, done: [], last: null }
+    ],
+    settings: { roundTime: 60, stealTime: 20, target: 10, categories: G.WB.CATEGORIES.map((c) => c.id) },
+    turnTeam: 0, explainerId: "a1", round: 7, phase: "turn", endsAt: null, timeUp: false, timerTotal: 60000,
+    lastResult: null, winner: null, usedWords: [], skipUsed: false, reportsUsed: 0,
+    stats: { a1: { guess: 1, explain: 3 }, a2: { guess: 3, explain: 2 }, a3: { guess: 1, explain: 1 }, b1: { guess: 1, explain: 2 }, b2: { guess: 2, explain: 1 }, b3: { guess: 1, explain: 1 } }
+  }, extra);
+}
+/** كلمة حقيقية من بنك اللعبة (عشان الفئة والمستوى يطلعون صح) */
+function word(text) {
+  for (const c of G.WB.CATEGORIES) for (const lv of Object.keys(G.WB.LEVELS)) {
+    const i = (c[lv] || []).indexOf(text);
+    if (i >= 0) return { id: `${c.id}:${lv}:${i}`, text, cat: c.id, catName: c.name, level: lv, levelName: G.WB.LEVELS[lv] };
+  }
+  return { id: "promo:" + text, text, cat: "x", catName: "", level: "", levelName: "" };
+}
+const $g = (sel) => G.document.querySelector(sel);
+/** إصبع يضغط على عنصر داخل الجوال */
+function tapOn(sel) {
+  const el = $g(sel); if (!el) return;
+  const r = el.getBoundingClientRect(), sr = stage.getBoundingClientRect(), fr = frame.getBoundingClientRect();
+  const k = sr.width / 1080; // تصغير المسرح على الشاشة
+  const fk = fr.width / 390;  // تكبير الإطار (١٫٣ × تصغير المسرح)
+  const x = (fr.left + (r.left + r.width / 2) * fk - sr.left) / k;
+  const y = (fr.top + (r.top + r.height / 2) * fk - sr.top) / k;
+  const t = document.createElement("div"); t.className = "tap"; t.style.left = x + "px"; t.style.top = y + "px";
+  stage.appendChild(t); setTimeout(() => t.remove(), 800);
+}
+const top0 = () => G.scrollTo(0, 0);
+
+/** كل مشهد: وش يطلع على شاشة الجوال */
+const SHOTS = {
+  gHome() { const U = G.WB.UI; U.Timer.stop(); U.show("home"); top0(); },
+  gMode() { G.WB.UI.show("mode"); top0(); after(1.6, () => tapOn(".mode-local")); },
+  gSetup() {
+    G.WB.Local.openSetup(); top0();
+    const names = [["الصقور", "أحمد", "سارة", "فهد"], ["النشامى", "خالد", "نورة", "بدر"]];
+    G.document.querySelectorAll("#setupTeams .team-card").forEach((card, ti) => {
+      card.querySelector(".team-name-input").value = names[ti][0];
+      const list = card.querySelector(".players");
+      const items = [...list.children];
+      while (items.length < 3) { const li = items[0].cloneNode(true); list.appendChild(li); items.push(li); }
+      items.forEach((li, pi) => { if (pi > 2) li.remove(); else li.querySelector("input").value = names[ti][pi + 1]; });
+      card.querySelector(".team-count").textContent = "3 لاعبين";
+    });
+    const hint = $g("#balanceHint"); if (hint) hint.hidden = true;
+  },
+  gTurn() {
+    const U = G.WB.UI, s = state();
+    U.updateBar(s); U.renderTurn({ state: s, role: "local" }); U.show("turn"); top0();
+    after(3.3, () => tapOn('[data-action="ready"]'));
+  },
+  gReveal() {
+    const U = G.WB.UI;
+    U.updateBar(state()); U.renderReveal(word("كبسة")); U.setSkip(true, true); U.setReport(true, 3); U.show("reveal"); top0();
+    after(1.2, () => { tapOn("#revealCard"); $g("#revealCard").click(); });
+  },
+  gSkip() {
+    const U = G.WB.UI;
+    U.updateBar(state()); U.renderReveal(word("مأذون شرعي")); U.setSkip(true, true); U.setReport(true, 3); U.show("reveal"); top0();
+    $g("#revealCard").click();
+    after(1.4, () => { tapOn(".skip-btn"); U.swapWord(word("كبسة"), "reveal"); U.setSkip(true, false); });
+  },
+  gPlay() {
+    const U = G.WB.UI, w = word("كبسة"), s = state({ phase: "play", timerTotal: 60000, endsAt: Date.now() + 14400 });
+    U.updateBar(s); U.renderPlay({ state: s, word: w }); U.setSkip(true, false); U.setReport(true, 3); U.show("play"); top0();
+    U.Timer.start(s.endsAt, s.timerTotal, () => {});
+    guesses();
+    after(4.6, () => tapOn('[data-action="got"]'));
+  },
+  gGot() {
+    const U = G.WB.UI, s = state({ phase: "play" });
+    U.Timer.stop();
+    G.WB.Engine.record(s, 0, word("كبسة"));
+    U.updateBar(s); U.renderResult({ state: s, canNext: true, canCredit: true, canFix: false }); U.show("result"); top0();
+    confetti();
+    SHOTS._s = s;
+  },
+  gCredit() {
+    const U = G.WB.UI;
+    if (!SHOTS._s) SHOTS.gGot();
+    const s = SHOTS._s;
+    U.renderResult({ state: s, canNext: true, canCredit: true, canFix: false }); U.show("result"); top0();
+    after(1.3, () => {
+      tapOn('[data-credit="a2"]');
+      setTimeout(() => { G.WB.Engine.credit(s, "a2"); U.renderResult({ state: s, canNext: true, canCredit: true, canFix: false }); }, 250);
+    });
+  },
+  gSteal() {
+    const U = G.WB.UI, s = state({ turnTeam: 1, explainerId: "b1", phase: "steal", timerTotal: 20000, endsAt: Date.now() + 17000 });
+    s.teams[0].score = 7;
+    U.updateBar(s); U.renderPlay({ state: s, word: word("مكيف") }); U.setSkip(false, false); U.setReport(false, 3); U.show("play"); top0();
+    U.Timer.start(s.endsAt, s.timerTotal, () => {});
+    after(3.4, () => tapOn('[data-action="award-other"]'));
+  },
+  gWin() {
+    const U = G.WB.UI, s = state({ phase: "win", winner: 0 });
+    U.Timer.stop();
+    s.teams[0].score = 10; s.teams[1].score = 7;
+    s.lastResult = { to: 0, got: true, stolen: false, team: 0, word: "كبسة", explainerName: "أحمد", explainerId: "a1", credit: "done", guesserId: "a2" };
+    U.updateBar(s); U.renderWin({ state: s, canAct: true, canCredit: true, canFix: false }); U.show("win"); top0();
+    after(2.2, () => { const b = $g("#winView .board"); if (b) G.scrollTo({ top: b.offsetTop - 70, behavior: "smooth" }); });
+  }
+};
+const PHONE_SCENES = Object.keys(SHOTS).filter((k) => k[0] === "g");
+
+function guesses() {
+  const box = document.getElementById("bubbles"); box.innerHTML = "";
+  [[.9, "رز؟", 40, 960], [1.8, "مندي؟", 720, 1100], [2.7, "مقلوبة؟", 20, 1260], [3.6, "كبسة!!", 690, 1400, true]].forEach(([at, txt, x, y, ok]) =>
+    after(at, () => box.insertAdjacentHTML("beforeend", `<div class="guess ${ok ? "ok" : ""}" style="left:${x}px;top:${y}px">${txt}</div>`)));
+}
+
+let shown = null;
+function enter(id) {
+  later.splice(0).forEach(clearTimeout);
+  document.getElementById("bubbles").innerHTML = "";
+  document.querySelectorAll(".scene").forEach((s) => s.classList.toggle("on", s.id === id));
+  const s = document.getElementById(id);
+  s.querySelectorAll("*").forEach((el) => { el.style.animation = "none"; el.offsetHeight; el.style.animation = ""; });
+  phone.classList.toggle("on", PHONE_SCENES.includes(id));
+  if (G && SHOTS[id]) { try { SHOTS[id](); } catch (e) { console.error(id, e); } }
+  if (id === "s1") s.querySelector(".big").classList.add("shake");
+  if (id === "s2") { const c = s.querySelector(".card"); c.classList.remove("flip"); c.offsetHeight; c.classList.add("flip"); s.querySelector(".caption").classList.add("rise"); }
+  if (id === "s3") s.querySelector(".caption").classList.add("rise");
+  if (id === "s4") { s.querySelector(".big").classList.add("pop"); const sb = document.getElementById("sb"); sb.textContent = "٤"; sb.classList.remove("bump"); after(.9, () => { sb.textContent = "٥"; sb.classList.add("bump"); }); confetti(); }
+}
+const SHORT_GUESSES = [[.9, "رز؟", 210, 1340], [1.7, "مندي؟", 640, 1460], [2.5, "مقلوبة؟", 160, 1580], [3.3, "كبسة!!", 520, 1680, true]];
+function tick(t) {
+  const cur = TL.find(([, a, b]) => t >= a && t < b);
+  if (cur && cur[0] !== shown) { shown = cur[0]; enter(shown); }
+  if (shown === "s3") {
+    const lt = t - startOf("s3");
+    const left = Math.max(0, 10 - lt * 2.3);
+    document.getElementById("tnum").textContent = ar(Math.ceil(left));
+    document.getElementById("ring").style.strokeDashoffset = 1445 * (1 - left / 10);
+    document.getElementById("timer").classList.toggle("hot", left <= 3);
+    const g = document.getElementById("bubbles");
+    SHORT_GUESSES.forEach(([at, txt, x, y, ok], i) => {
+      if (lt >= at && !g.querySelector(`[data-i="${i}"]`)) g.insertAdjacentHTML("beforeend", `<div class="guess ${ok ? "ok" : ""}" data-i="${i}" style="left:${x}px;top:${y}px">${txt}</div>`);
+    });
+  }
+}
+function confetti() {
+  const box = document.getElementById("confetti"); box.innerHTML = "";
+  const cols = ["#3fe0b5", "#8f7bff", "#ffc35c", "#eef0f7", "#ff6b7a"];
+  for (let i = 0; i < 90; i++) box.insertAdjacentHTML("beforeend", `<i style="left:${Math.random() * 1080}px;background:${cols[i % 5]};animation-delay:${Math.random() * .8}s;animation-duration:${1.8 + Math.random() * 1.6}s"></i>`);
+}
+
+/* ===== الموسيقى والمؤثرات (Web Audio) ===== */
+let ac, master, music, NB;
+function setupAudio() {
+  ac = new AudioContext();
+  master = ac.createGain(); master.gain.value = .9;
+  const comp = ac.createDynamicsCompressor(); master.connect(comp).connect(ac.destination);
+  music = ac.createGain(); music.gain.value = .55; music.connect(master); // هادية شوي عشان التعليق الصوتي يبان
+}
+const noiseBuf = () => { const b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; };
+function env(g, t, a, peak, dec) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); }
+function kick(t) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + .25); env(g, t, .005, 1, .32); o.connect(g).connect(music); o.start(t); o.stop(t + .4); }
+function noise(t, dur, type, f, q, peak, out = music) { const s = ac.createBufferSource(); s.buffer = NB; const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = ac.createGain(); env(g, t, .003, peak, dur); s.connect(fl).connect(g).connect(out); s.start(t); s.stop(t + dur + .05); }
+const hat = (t, p = .16) => noise(t, .05, "highpass", 8000, 1, p);
+function tone(t, f, dur, peak, type = "sine", out = music) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; env(g, t, .01, peak, dur); o.connect(g).connect(out); o.start(t); o.stop(t + dur + .05); }
+const snare = (t) => { noise(t, .18, "bandpass", 1900, .8, .45); tone(t, 190, .12, .25, "triangle"); };
+function bass(t, f, dur) { const o = ac.createOscillator(), fl = ac.createBiquadFilter(), g = ac.createGain(); o.type = "sawtooth"; o.frequency.value = f; fl.type = "lowpass"; fl.frequency.value = 420; env(g, t, .01, .45, dur); o.connect(fl).connect(g).connect(music); o.start(t); o.stop(t + dur + .05); }
+function pad(t, freqs, dur) { freqs.forEach((f) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = "triangle"; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(.06, t + .4); g.gain.linearRampToValueAtTime(0.0001, t + dur); o.connect(g).connect(music); o.start(t); o.stop(t + dur + .1); }); }
+function riser(t, dur) { const s = ac.createBufferSource(); s.buffer = NB; s.loop = true; const fl = ac.createBiquadFilter(); fl.type = "bandpass"; fl.Q.value = 4; fl.frequency.setValueAtTime(300, t); fl.frequency.exponentialRampToValueAtTime(6000, t + dur); const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(.35, t + dur); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + .05); s.connect(fl).connect(g).connect(master); s.start(t); s.stop(t + dur + .1); }
+const whoosh = (t) => noise(t, .35, "bandpass", 1200, 1.5, .4, master);
+const pop = (t, f = 700) => tone(t, f, .12, .5, "sine", master);
+const click = (t) => { tone(t, 1800, .03, .3, "square", master); pop(t + .02, 900); };
+const ding = (t) => { tone(t, 1318, 1.2, .35, "sine", master); tone(t + .08, 1760, 1, .25, "sine", master); };
+const buzz = (t) => { tone(t, 220, .25, .35, "square", master); tone(t + .3, 220, .25, .35, "square", master); };
+const fanfare = (t) => [523, 659, 784, 1046].forEach((f, i) => tone(t + i * .12, f, .5, .3, "triangle", master));
+
+function playMusic(t0) {
+  NB = noiseBuf();
+  const B = .5, intro = TL[0][2]; // ١٢٠ نبضة بالدقيقة
+  pad(t0, [220, 261.6, 329.6], intro); riser(t0 + intro - 1.2, 1.2);
+  const notes = [110, 110, 87.3, 98]; // لا، لا، فا، صول
+  for (let i = 0; ; i++) {
+    const t = t0 + intro + i * B; if (t > t0 + END - 1.5) break;
+    kick(t); hat(t + B / 2);
+    if (i % 2 === 1) snare(t);
+    if (i % 2 === 0) bass(t, notes[Math.floor(i / 2) % 4], B * 1.8);
+    if (i % 8 === 0) pad(t, [220, 261.6, 329.6].map((f) => f * (notes[Math.floor(i / 2) % 4] / 110)), B * 8);
+  }
+  // مؤثرات كل مشهد (توقيتها نفس توقيت الضغطات والحركات فوق)
+  TL.forEach(([id, a], k) => {
+    const t = t0 + a;
+    if (k > 0) whoosh(t - .05);
+    if (id === "s2") { pop(t + .6, 520); pop(t + 1, 880); }
+    if (id === "s3") { for (let i = 0; i < 9; i++) tone(t + .1 + i * .43, i > 5 ? 1500 : 1000, .05, .3, "square", master); SHORT_GUESSES.forEach(([at, , , , ok]) => pop(t + at, ok ? 1040 : 620)); }
+    if (id === "s4") { ding(t); noise(t, .9, "highpass", 3000, .5, .5, master); }
+    if (id === "s5") [.3, .55, .8].forEach((d) => pop(t + d, 760));
+    if (id === "gHome") pop(t + .3, 880);
+    if (id === "gMode") click(t + 1.6);
+    if (id === "gTurn") { for (let i = 0; i < 10; i++) tone(t + .3 + Math.pow(i / 10, 1.8) * 2.2, 900, .04, .25, "square", master); ding(t + 2.7); click(t + 3.3); }
+    if (id === "gReveal") { click(t + 1.2); pop(t + 1.45, 880); }
+    if (id === "sRules") [.25, .5, .75].forEach((d, i) => pop(t + d + .35, i < 2 ? 420 : 900));
+    if (id === "gSkip") { click(t + 1.4); pop(t + 1.6, 1200); }
+    if (id === "gPlay") { for (let i = 0; i < 5; i++) tone(t + 4.4 + i, 1000, .05, .2, "square", master); [.9, 1.8, 2.7, 3.6].forEach((d, i) => pop(t + d, i === 3 ? 1040 : 620)); click(t + 4.6); }
+    if (id === "gGot") { ding(t); noise(t, .9, "highpass", 3000, .5, .5, master); }
+    if (id === "gCredit") { click(t + 1.3); pop(t + 1.55, 1040); }
+    if (id === "gSteal") { buzz(t + .1); click(t + 3.4); }
+    if (id === "gWin") fanfare(t + .2);
+    if (id === "sCats") [.3, .55, .8].forEach((d) => pop(t + d, 760));
+    if (id === "s6") { kick(t); ding(t + .5); }
+  });
+  pad(t0 + END - 1.5, [220, 277.2, 329.6, 440], 1.6); // نهاية
+}
+
+/* ===== التشغيل ===== */
+let t0 = null;
+function loop() { if (t0 === null) return; const t = ac.currentTime - t0; tick(t); if (t < END) requestAnimationFrame(loop); }
+const startBtn = document.getElementById("start");
+function start() {
+  if (startBtn.classList.contains("wait")) return;
+  startBtn.style.display = "none";
+  if (!ac) setupAudio();
+  if (ac.state === "suspended") ac.resume();
+  shown = null; t0 = ac.currentTime + .15; playMusic(t0); requestAnimationFrame(loop);
+}
+if (LONG_MODE) { startBtn.classList.add("wait"); gameReady.then(() => startBtn.classList.remove("wait")); }
+startBtn.addEventListener("click", start);
+addEventListener("keydown", (e) => { if (e.key.toLowerCase() === "r") location.reload(); });
+
+// معاينة لقطة ثابتة: promo.html?long=1&at=25
+const at = parseFloat(params.get("at"));
+if (!isNaN(at)) {
+  startBtn.style.display = "none"; stage.classList.add("static");
+  Promise.all([document.fonts.ready, gameReady]).then(() => { tick(at); });
+}
+</script>
+</body>
+</html>
