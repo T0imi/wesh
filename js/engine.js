@@ -66,7 +66,67 @@ WB.Engine = (() => {
     }
     s.explainerId = pickExplainer(s.teams[s.turnTeam]);
     s.phase = "turn";
+    s.turnCards = s.cards ? { played: [], locked: false } : null; // الكروت اللي انلعبت هالدور
   }
+
+  /* ================= كروت الفرق =================
+     كل فريق يختار ٣ كروت قبل المباراة، وكل كرت ينلعب مرة وحدة.
+     الكروت تنلعب قبل ما يبدأ الوقت، وكل فريق له كرت واحد بالدور.
+     kind: attack = على الخصم في دوره، self = لفريقك في دورك، any = أي دور */
+  const CARDS = {
+    mute:   { name: "ميوت",    icon: "🔇", kind: "attack", desc: "لاعب من الخصم ما يحق له يخمّن هالدور" },
+    join:   { name: "دخّلونا", icon: "👀", kind: "attack", desc: "فريقك يخمّن مع الخصم من أول وقتهم، والنقطة لفريق اللي يجيبها" },
+    rush:   { name: "عجّلوا",  icon: "⏳", kind: "attack", desc: "تنقص ١٥ ثانية من وقت الخصم" },
+    eyes:   { name: "غمّض",    icon: "🙈", kind: "attack", desc: "شارح الخصم يشرح وهو مغمّض عيونه" },
+    double: { name: "دبل",     icon: "✌️", kind: "self",   desc: "الكلمة بنقطتين لأي فريق ياخذها" },
+    extend: { name: "تمديد",   icon: "⏱️", kind: "self",   desc: "تزيد ١٥ ثانية على وقت فريقك" },
+    shield: { name: "حصانة",   icon: "🛡️", kind: "any",    desc: "بعدها محد يقدر يلعب أي كرت هالدور" }
+  };
+  const CARD_IDS = Object.keys(CARDS);
+  const HAND = 3;
+  const CARD_SEC = 15;
+
+  /** يجهّز كروت الفريقين: الناقص يكمل بالقرعة لين ٣ */
+  function setupCards(s, picks = [[], []]) {
+    const hands = [0, 1].map((i) => {
+      const own = [...new Set((picks[i] || []).filter((c) => CARDS[c]))].slice(0, HAND);
+      const rest = shuffle(CARD_IDS.filter((c) => !own.includes(c)));
+      return own.concat(rest.slice(0, HAND - own.length));
+    });
+    s.cards = { hands, used: [[], []] };
+    s.turnCards = { played: [], locked: false };
+  }
+
+  const cardOn = (s, id) => (s.turnCards && s.turnCards.played.find((c) => c.card === id)) || null;
+  const cardsLeft = (s, team) => (s.cards ? s.cards.hands[team].filter((c) => !s.cards.used[team].includes(c)) : []);
+
+  /** هل يقدر الفريق يلعب هالكرت الحين؟ يرجّع سبب المنع، أو "" إذا يقدر */
+  function cardBlock(s, team, card, target) {
+    if (!s.cards || isSolo(s) || !CARDS[card] || (team !== 0 && team !== 1)) return "no";
+    if (s.phase !== "turn" && s.phase !== "reveal") return "late";
+    const tc = s.turnCards;
+    if (!tc || tc.locked) return "locked";
+    if (tc.played.some((c) => c.team === team)) return "played";
+    if (!cardsLeft(s, team).includes(card)) return "used";
+    const kind = CARDS[card].kind;
+    if (kind === "attack" && team === s.turnTeam) return "kind";
+    if (kind === "self" && team !== s.turnTeam) return "kind";
+    if (card === "mute" && !muteTargets(s).some((p) => p.id === target)) return "target";
+    return "";
+  }
+
+  /** ميوت: اللاعبين اللي ممكن يتسكّتون (فريق الدور ما عدا الشارح) */
+  const muteTargets = (s) => s.teams[s.turnTeam].players.filter((p) => p.id !== s.explainerId && !p.off);
+
+  function playCard(s, team, card, target) {
+    if (cardBlock(s, team, card, target)) return false;
+    s.turnCards.played.push({ card, team, target: card === "mute" ? target : undefined });
+    s.cards.used[team].push(card);
+    if (card === "shield") s.turnCards.locked = true;
+    return true;
+  }
+
+  const mutedId = (s) => { const c = cardOn(s, "mute"); return c ? c.target : null; };
 
   /* ================= مود «كل لاعب لحاله» =================
      ما فيه فرق: اللعبة تختار شارح بالقرعة، ويشرح للكل.
@@ -200,7 +260,11 @@ WB.Engine = (() => {
   function startTimer(s, now = Date.now()) {
     s.phase = "play";
     s.timeUp = false;
-    s.timerTotal = s.settings.roundTime * 1000;
+    // تمديد +١٥ ثانية، عجّلوا −١٥ ثانية (ويبقى ١٥ ثانية على الأقل)
+    let sec = s.settings.roundTime;
+    if (cardOn(s, "extend")) sec += CARD_SEC;
+    if (cardOn(s, "rush")) sec = Math.max(CARD_SEC, sec - CARD_SEC);
+    s.timerTotal = sec * 1000;
     s.endsAt = now + s.timerTotal;
   }
 
@@ -225,9 +289,13 @@ WB.Engine = (() => {
       word: {id, text, catName} */
   function record(s, to, word) {
     const winnerTeam = to === 0 || to === 1 ? to : null;
-    if (winnerTeam !== null) s.teams[winnerTeam].score += 1;
+    const pts = cardOn(s, "double") ? 2 : 1; // دبل: الكلمة بنقطتين لأي فريق ياخذها
+    if (winnerTeam !== null) s.teams[winnerTeam].score += pts;
     const ex = explainer(s);
     s.lastResult = {
+      pts,
+      join: !!cardOn(s, "join"),
+      muted: mutedId(s),
       to: winnerTeam,
       got: winnerTeam === s.turnTeam,
       stolen: winnerTeam !== null && winnerTeam !== s.turnTeam,
@@ -265,7 +333,11 @@ WB.Engine = (() => {
     // كل لاعب لحاله: أي أحد غير الشارح
     if (isSolo(s)) return r && r.got ? s.players.filter((p) => p.id !== r.explainerId) : [];
     if (!r || (r.to !== 0 && r.to !== 1)) return [];
-    return s.teams[r.to].players.filter((p) => p.id !== r.explainerId);
+    // ميوت: اللي انسكّت ما يقدر يكون جابها
+    const ok = (p) => p.id !== r.explainerId && p.id !== r.muted;
+    // دخّلونا: الفريقين كانوا يخمّنون، فتطلع أسماء الكل (فريق الشارح أول)
+    if (r.join && r.to === r.team) return [...s.teams[r.team].players, ...s.teams[1 - r.team].players].filter(ok);
+    return s.teams[r.to].players.filter(ok);
   }
 
   /** الشارح يختار مين جاب الكلمة. id = null يعني «ما أدري» (النقطة للفريق بس). */
@@ -278,8 +350,26 @@ WB.Engine = (() => {
     if (id !== null) {
       bump(s, id, "guess");
       if (isSolo(s)) addScore(s, id, 1); // كل لاعب لحاله: اللي جابها ياخذ نقطة
+      else if (r.join && r.to === r.team) joinSteal(s, id);
     }
     return true;
+  }
+
+  /** دخّلونا: إذا اللي جابها من الفريق الثاني، النقطة (أو النقطتين) تروح لهم */
+  function joinSteal(s, id) {
+    const r = s.lastResult;
+    const gTeam = s.teams.findIndex((t) => t.players.some((p) => p.id === id));
+    if (gTeam === -1 || gTeam === r.team) return;
+    const pts = r.pts || 1;
+    s.teams[r.team].score = Math.max(0, s.teams[r.team].score - pts);
+    s.teams[gTeam].score += pts;
+    if (r.got) unbump(s, r.explainerId, "explain");
+    Object.assign(r, { to: gTeam, got: false, stolen: true, joined: true });
+    s.winner = null;
+    s.phase = "result";
+    const t = s.settings.target;
+    if (s.teams[gTeam].score >= t) { s.winner = gTeam; s.phase = "win"; }
+    else if (s.teams[r.team].score >= t) { s.winner = r.team; s.phase = "win"; }
   }
 
   /** النقطة راحت غلط: الشارح يصحّح لمين النقطة (to: رقم الفريق، أو null = ما أحد جابها).
@@ -293,8 +383,9 @@ WB.Engine = (() => {
     const prev = r.to === 0 || r.to === 1 ? r.to : null;
     if (next === prev) return false;
     const st = (id) => (s.stats && s.stats[id]) || null;
+    const pts = r.pts || 1; // دبل: نقطتين
     // نلغي القديم
-    if (prev !== null) s.teams[prev].score = Math.max(0, s.teams[prev].score - 1);
+    if (prev !== null) s.teams[prev].score = Math.max(0, s.teams[prev].score - pts);
     if (r.guesserId && st(r.guesserId)) st(r.guesserId).guess = Math.max(0, st(r.guesserId).guess - 1);
     if (r.got && st(r.explainerId)) st(r.explainerId).explain = Math.max(0, st(r.explainerId).explain - 1);
     // نطبّق الجديد
@@ -303,7 +394,8 @@ WB.Engine = (() => {
     r.stolen = next !== null && next !== r.team;
     r.guesserId = undefined;
     r.fixed = true;
-    if (next !== null) s.teams[next].score += 1;
+    r.joined = false;
+    if (next !== null) s.teams[next].score += pts;
     if (r.got) bump(s, r.explainerId, "explain");
     r.credit = next !== null ? "pending" : null;
     if (r.credit === "pending" && !creditCandidates(s).length) credit(s, null);
@@ -354,6 +446,7 @@ WB.Engine = (() => {
       return;
     }
     s.teams.forEach((t) => { t.score = 0; t.done = []; t.last = null; });
+    if (s.cards) s.cards.used = [[], []]; // الكروت ترجع (نفس اللي اختاروها)
     s.stats = {};
     s.winner = null;
     s.lastResult = null;
@@ -364,5 +457,6 @@ WB.Engine = (() => {
 
   return { uid, shuffle, create, beginTurn, startTimer, startSteal, explainer, record, next, checkWin, rematch, STEAL_MS, stealSec,
     credit, creditCandidates, creditPending, leaderboard, reassign,
-    isSolo, allPlayers, inMatch, createSolo, recordSolo, soloTurnsLeft, soloWinners };
+    isSolo, allPlayers, inMatch, createSolo, recordSolo, soloTurnsLeft, soloWinners,
+    CARDS, CARD_IDS, HAND, setupCards, cardOn, cardsLeft, cardBlock, playCard, muteTargets, mutedId };
 })();

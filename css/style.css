@@ -1152,3 +1152,54 @@ body[data-mode="solo"] .ms-team { visibility: hidden; }
 .mode-art .vs { font-family: var(--font-art); font-size: 26px; fill: var(--warn); }
 .mode-art .star { font-size: 30px; fill: var(--warn); }
 .mode-art .av-a.lit { fill: rgba(143,123,255,0.6); stroke-width: 2.5; }
+
+/* ===== كروت الفرق ===== */
+body[data-cards="off"] .card-picks, body[data-cards="off"] .cards-guide-wrap { display: none; }
+.card-picks { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); display: grid; gap: 8px; }
+.cp-title { margin: 0; font-weight: 700; font-size: 0.92rem; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cp-title small { color: var(--muted); font-weight: 600; }
+.cp-hint { margin: 0; font-size: 0.78rem; color: var(--muted-2, var(--muted)); }
+.cp-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.cp {
+  display: inline-flex; align-items: center; gap: 5px; padding: 7px 11px; border-radius: 99px;
+  background: var(--bg-2); border: 1px solid var(--line); color: var(--text);
+  font: inherit; font-size: 0.86rem; font-weight: 700; cursor: pointer; transition: background 0.2s, border-color 0.2s, transform 0.15s;
+}
+.cp span { font-size: 1rem; }
+.cp:active { transform: scale(0.95); }
+.cp.on { background: color-mix(in srgb, var(--warn) 16%, var(--surface)); border-color: color-mix(in srgb, var(--warn) 55%, transparent); }
+.cp:disabled { cursor: default; opacity: 0.55; }
+.cp.on:disabled { opacity: 1; }
+.cards-guide-wrap { grid-column: 1 / -1; padding: 14px 16px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); display: grid; gap: 8px; }
+.cards-guide { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 0.86rem; color: var(--muted); line-height: 1.6; }
+.cards-guide b { color: var(--text); margin-inline-end: 4px; }
+
+.cards-panel { width: 100%; display: grid; gap: 10px; padding: 12px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); text-align: start; }
+.cards-team { --tc: var(--team-a); display: grid; gap: 8px; }
+.cards-team.b { --tc: var(--team-b); }
+.cards-team .cp { border-color: color-mix(in srgb, var(--tc) 40%, transparent); }
+.mute-pick { display: grid; gap: 6px; padding: 8px; border-radius: var(--r); background: var(--bg-2); }
+.mute-pick p { margin: 0; font-size: 0.85rem; font-weight: 700; }
+.cp-note { margin: 0; font-weight: 700; text-align: center; }
+.cp-played-list { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.cp-played {
+  --tc: var(--team-a); padding: 5px 10px; border-radius: 99px; font-size: 0.85rem; font-weight: 700;
+  background: color-mix(in srgb, var(--tc) 16%, var(--surface)); border: 1px solid color-mix(in srgb, var(--tc) 40%, transparent);
+}
+.cp-played.b { --tc: var(--team-b); }
+.cp-played small { color: var(--muted); font-weight: 600; }
+.card-fx { display: grid; gap: 8px; margin-bottom: 10px; }
+.cp-big { margin: 0; text-align: center; font-weight: 800; font-size: 1.15rem; color: var(--warn); }
+
+.card-flash { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 30; opacity: 0; }
+.card-flash.show { animation: cfShow 1.8s var(--ease) both; }
+.cf-box {
+  --tc: var(--team-a); display: grid; justify-items: center; gap: 4px; padding: 22px 34px; border-radius: 26px;
+  background: color-mix(in srgb, var(--tc) 22%, var(--surface)); border: 2px solid var(--tc);
+  box-shadow: 0 24px 70px color-mix(in srgb, var(--tc) 45%, transparent);
+}
+.cf-box.b { --tc: var(--team-b); }
+.cf-icon { font-size: 3.2rem; line-height: 1; }
+.cf-box b { font-family: var(--font-display); font-size: 1.8rem; }
+.cf-box small { color: var(--muted); font-weight: 700; }
+@keyframes cfShow { 0% { opacity: 0; transform: scale(0.6); } 15% { opacity: 1; transform: scale(1.05); } 25% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: scale(0.95); } }

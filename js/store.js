@@ -15,6 +15,7 @@ WB.Store = (() => {
     stealTime: 20,
     target: 10,
     rounds: 2,          // مود «كل لاعب لحاله»: كم مرة يشرح كل لاعب
+    cards: true,        // كروت الفرق (ميوت، دخّلونا، دبل…)
     gameMode: "teams",  // teams = فريقين، solo = كل لاعب لحاله
     categories: WB.CATEGORIES.map((c) => c.id)
   };
@@ -24,7 +25,8 @@ WB.Store = (() => {
       { name: "الصقور", players: ["", ""] },
       { name: "النشامى", players: ["", ""] }
     ],
-    players: ["", "", ""] // كل لاعب لحاله
+    players: ["", "", ""], // كل لاعب لحاله
+    cardPicks: [[], []]    // الكروت اللي اختارها كل فريق
   };
 
   const LIMITS = {
@@ -76,6 +78,7 @@ WB.Store = (() => {
         const names = s.teams.flatMap((t) => t.players.map((p) => String(p || "").trim()).filter(Boolean));
         s.players = names.length ? names : ["", "", ""];
       }
+      if (!Array.isArray(s.cardPicks) || s.cardPicks.length !== 2) s.cardPicks = [[], []];
       return s;
     },
     saveSetup: (s) => write(SETUP_KEY, s),

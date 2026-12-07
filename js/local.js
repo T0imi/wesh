@@ -204,7 +204,10 @@ WB.Local = (() => {
             </li>`).join("")}
         </ul>
         <button type="button" class="btn btn-ghost btn-sm" data-add-player="${ti}">${UI.icon("plus")}إضافة لاعب</button>
-      </div>`).join("");
+        ${UI.cardPicksHTML(ti, setup.cardPicks[ti], true)}
+      </div>`).join("") + `<div class="cards-guide-wrap"><p class="cp-title">⚡ وش يسوي كل كرت؟</p>${UI.cardsGuideHTML()}</div>`;
+    UI.$("#setCards").checked = !!Store.settings.cards;
+    document.body.dataset.cards = Store.settings.cards ? "on" : "off";
     UI.renderSteppers(UI.$('[data-screen="setup"]'));
     UI.$("#setupError").textContent = "";
     updateBalance();
@@ -275,6 +278,20 @@ WB.Local = (() => {
       renderSetup(`${ti}:${pi + 1}`);
     });
     root.addEventListener("click", (e) => {
+      // اختيار كروت الفريق (٣ بالكثير)
+      const pick = e.target.closest("[data-pick-card]");
+      if (pick) {
+        const [ti, id] = pick.dataset.pickCard.split(":");
+        const list = setup.cardPicks[+ti];
+        const i = list.indexOf(id);
+        if (i !== -1) list.splice(i, 1);
+        else if (list.length >= WB.Engine.HAND) { UI.toast("كل فريق ياخذ ٣ كروت بس، شيلوا واحد أول"); return; }
+        else list.push(id);
+        Store.saveSetup(setup);
+        renderSetup();
+        Sound.play("tap");
+        return;
+      }
       const add = e.target.closest("[data-add-player]");
       const del = e.target.closest("[data-del-player]");
       if (add) {
@@ -329,6 +346,7 @@ WB.Local = (() => {
       } else {
         const teams = v.teams.map((t) => ({ name: t.name, players: t.players.map((name) => ({ id: Engine.uid(), name })) }));
         s = Engine.create(teams, Store.settings);
+        if (Store.settings.cards) Engine.setupCards(s, setup.cardPicks);
       }
       word = null;
       Engine.beginTurn(s);
@@ -392,6 +410,16 @@ WB.Local = (() => {
       if (Engine.isSolo(s)) finishSolo(got);
       else if (got) finish(s.turnTeam);
       else startSteal();
+    },
+
+    /** فريق يلعب كرت قبل ما يبدأ الوقت */
+    playCard(team, card, target) {
+      if (!s || !Engine.playCard(s, team, card, target)) return;
+      Sound.play("reveal");
+      Sound.vibrate([40, 40, 80]);
+      save();
+      render();
+      UI.cardFlash(s, s.turnCards.played[s.turnCards.played.length - 1]);
     },
 
     /** تغيير نوع المباراة من شاشة اللاعبين */

@@ -345,6 +345,20 @@ WB.App = (() => {
         Sound.play("tap");
         return;
       }
+      // كروت الفرق: ميوت يفتح قائمة الأسماء، والباقي ينلعب على طول
+      const muteOpen = e.target.closest("[data-mute-open]");
+      if (muteOpen && !muteOpen.disabled) {
+        Sound.play("tap");
+        const box = UI.$(`[data-mute-for="${muteOpen.dataset.muteOpen}"]`);
+        if (box) box.hidden = !box.hidden;
+        return;
+      }
+      const card = e.target.closest("[data-card]");
+      if (card && !card.disabled) {
+        card.disabled = true;
+        ctrl && ctrl.playCard && ctrl.playCard(Number(card.dataset.cardTeam), card.dataset.card, card.dataset.cardTarget);
+        return;
+      }
       // نوع المباراة: فريقين أو كل واحد لحاله (شاشة اللاعبين أو غرفة الانتظار)
       const gm = e.target.closest("[data-game-mode]");
       if (gm && !gm.disabled) {
@@ -355,6 +369,17 @@ WB.App = (() => {
       // اختيار الفريق في الغرفة
       const jt = e.target.closest("[data-join-team]");
       if (jt) Online.joinTeam(Number(jt.dataset.joinTeam));
+    });
+
+    // كروت الفرق في غرفة الانتظار: كل لاعب يختار لفريقه، والمضيف يشغّلها أو يطفيها
+    UI.$("#lobbyTeams").addEventListener("click", (e) => {
+      const pick = e.target.closest("[data-pick-card]");
+      if (!pick || pick.disabled) return;
+      Sound.play("tap");
+      Online.pickCard(pick.dataset.pickCard.split(":")[1]);
+    });
+    UI.$("#lobbySettings").addEventListener("change", (e) => {
+      if (e.target.matches("[data-lobby-cards]")) Store.set("cards", e.target.checked);
     });
 
     // أسماء الفرق في الغرفة (المضيف)
@@ -386,6 +411,7 @@ WB.App = (() => {
 
     // تحديث العناصر عند تغيّر أي إعداد
     Store.onChange((key) => {
+      if (key === "cards") document.body.dataset.cards = Store.settings.cards ? "on" : "off";
       if (key === "roundTime" || key === "stealTime" || key === "target" || key === "rounds") UI.$$("[data-stepper]").forEach((el) => UI.renderSteppers(el.parentElement));
       if (key === "categories") UI.$$("[data-categories]").forEach((el) => {
         const disabled = el.querySelector(".chip:disabled") !== null;

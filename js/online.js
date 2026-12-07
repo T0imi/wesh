@@ -97,6 +97,7 @@ WB.Online = (() => {
   let joinTimer = null, helloTimer = null, healTimer = null, nameTimer = null, tickTimer = null;
   let lastKey = "";
   let lastFx = "";
+  let lastCardKey = "";
   let timeUpShown = false;
 
   const isHost = () => !!(me && me.host);
@@ -124,6 +125,8 @@ WB.Online = (() => {
       rev: 0,
       teamNames: setup.teams.map((t) => t.name || ""),
       mode: Store.settings.gameMode === "solo" ? "solo" : "teams", // نوع المباراة اللي بتبدأ
+      cardsOn: !!Store.settings.cards, // كروت الفرق
+      cardPicks: [[], []],
       settings: { roundTime: Store.settings.roundTime, stealTime: Store.settings.stealTime, target: Store.settings.target, rounds: Store.settings.rounds, categories: Store.settings.categories.slice() }
     };
   }
@@ -186,10 +189,32 @@ WB.Online = (() => {
 
   function hostAction(from, a) {
     const s = st;
+    // غرفة الانتظار: أي لاعب يختار كروت فريقه (٣ بالكثير)
+    if (s && s.phase === "lobby") {
+      if (a.act === "pickCard" && Engine.CARDS[a.card]) {
+        const r = roster.find((x) => x.id === from);
+        const t = r ? r.team : null;
+        if (t !== 0 && t !== 1) return;
+        s.cardPicks = s.cardPicks || [[], []];
+        const list = s.cardPicks[t];
+        const i = list.indexOf(a.card);
+        if (i !== -1) list.splice(i, 1);
+        else if (list.length < Engine.HAND) list.push(a.card);
+        else return;
+        commit();
+      }
+      return;
+    }
     if (!Engine.inMatch(s)) return;
     const isEx = s.explainerId === from;
     const solo = Engine.isSolo(s);
     switch (a.act) {
+      case "card": {
+        // كرت قبل ما يبدأ الوقت: اللاعب يلعب لفريقه بس
+        const t = solo ? -1 : s.teams.findIndex((tm) => tm.players.some((p) => p.id === from));
+        if (t !== -1 && Engine.playCard(s, t, String(a.card || ""), a.target == null ? undefined : String(a.target))) commit();
+        break;
+      }
       case "ready":
         if (s.phase === "turn" && isEx) { s.phase = "reveal"; commit(); }
         break;
@@ -463,6 +488,7 @@ WB.Online = (() => {
     const key = JSON.stringify([
       st.gameId, st.phase, st.round, st.explainerId, st.winner, st.settings.target, st.settings.rounds, st.cycle,
       st.lastResult ? [st.lastResult.credit, st.lastResult.guesserId, st.lastResult.got, st.lastResult.to] : null,
+      st.turnCards || null,
       Engine.isSolo(st)
         ? [st.players.map(who), st.scores]
         : st.teams.map((t) => [t.name, t.score, t.players.map(who)])
@@ -470,6 +496,15 @@ WB.Online = (() => {
     if (key === lastKey) return;
     lastKey = key;
     fx();
+    // كرت جديد انلعب: يطلع كبير على كل الجوالات (مرة وحدة)
+    const played = st.turnCards ? st.turnCards.played : [];
+    const ck = `${st.gameId}:${st.round}:${played.length}`;
+    if (played.length && ck !== lastCardKey && lastCardKey.startsWith(`${st.gameId}:${st.round}:`)) {
+      UI.cardFlash(st, played[played.length - 1]);
+      Sound.play("reveal");
+      Sound.vibrate([40, 40, 80]);
+    }
+    lastCardKey = ck;
 
     const amEx = st.explainerId === me.id;
     const ex = Engine.explainer(st);
@@ -500,7 +535,7 @@ WB.Online = (() => {
       case "play":
       case "steal":
         timeUpShown = false;
-        UI.renderPlay({ state: st, word: amEx ? myWord() : null, myTeam: me.team });
+        UI.renderPlay({ state: st, word: amEx ? myWord() : null, myTeam: me.team, meId: me.id });
         UI.setSkip(amEx && st.phase === "play", amEx && !skipUsed());
         UI.setReport(amEx && st.phase === "play", amEx ? reportsLeft() : 0);
         UI.show("play");
@@ -614,8 +649,10 @@ WB.Online = (() => {
         ${me.team === i
           ? `<button class="btn btn-ghost btn-sm join-team joined" disabled>أنت في هالفريق</button>`
           : `<button class="btn btn-soft btn-sm join-team" data-join-team="${i}">انضم لهالفريق</button>`}
+        ${st.cardsOn ? UI.cardPicksHTML(i, (st.cardPicks || [[], []])[i], me.team === i) : ""}
       </div>`;
-    }).join("");
+    }).join("") + (st.cardsOn ? `<div class="cards-guide-wrap"><p class="cp-title">⚡ وش يسوي كل كرت؟ <small>كل فريق يختار كروته</small></p>${UI.cardsGuideHTML()}</div>` : "");
+    document.body.dataset.cards = st.cardsOn ? "on" : "off";
 
     if (focusTeam !== undefined) {
       const el = UI.$(`[data-lobby-team-name="${focusTeam}"]`);
@@ -634,7 +671,8 @@ WB.Online = (() => {
         : `
         <div class="panel-row"><label>وقت الدور</label><div class="stepper" data-stepper="roundTime"></div></div>
         <div class="panel-row"><label>وقت السرقة</label><div class="stepper" data-stepper="stealTime"></div></div>
-        <div class="panel-row"><label>نقاط الفوز</label><div class="stepper" data-stepper="target"></div></div>`;
+        <div class="panel-row"><label>نقاط الفوز</label><div class="stepper" data-stepper="target"></div></div>
+        <div class="panel-row"><label for="lobbyCards">كروت الفرق ⚡</label><label class="switch"><input type="checkbox" id="lobbyCards" data-lobby-cards ${st.cardsOn ? "checked" : ""} /><span></span></label></div>`;
       UI.renderSteppers(panel);
     } else {
       panel.innerHTML = solo
@@ -644,7 +682,8 @@ WB.Online = (() => {
         : `
         <div class="panel-row"><span>وقت الدور</span><b>${s.roundTime} ثانية</b></div>
         <div class="panel-row"><span>وقت السرقة</span><b>${WB.Engine.stealSec(st)} ${WB.Engine.stealSec(st) <= 10 ? "ثواني" : "ثانية"}</b></div>
-        <div class="panel-row"><span>نقاط الفوز</span><b>${s.target} نقاط</b></div>`;
+        <div class="panel-row"><span>نقاط الفوز</span><b>${s.target} نقاط</b></div>
+        <div class="panel-row"><span>كروت الفرق ⚡</span><b>${st.cardsOn ? "شغّالة" : "مطفية"}</b></div>`;
     }
     UI.$("#lobbyStart").hidden = !isHost();
     UI.$("#lobbyWait").hidden = isHost();
@@ -665,7 +704,7 @@ WB.Online = (() => {
     joinTimer = helloTimer = healTimer = tickTimer = teamPick = null;
     UI.Timer.stop();
     if (tx) tx.leave();
-    tx = null; st = null; roster = []; code = null; lastKey = ""; lastFx = "";
+    tx = null; st = null; roster = []; code = null; lastKey = ""; lastFx = ""; lastCardKey = "";
     clearTimeout(graceTimer); gone.clear(); present = []; seenHost = false;
     UI.$("#netBanner").hidden = true;
   }
@@ -856,8 +895,9 @@ WB.Online = (() => {
       if (teams[0].name === teams[1].name) { err.textContent = "خلّ أسماء الفرق مختلفة."; return; }
       if (!st.settings.categories.length) { err.textContent = "اختر فئة وحدة على الأقل."; return; }
       err.textContent = "";
-      const { hostId, rev, settings } = st;
+      const { hostId, rev, settings, cardsOn, cardPicks } = st;
       st = Engine.create(teams, settings);
+      if (cardsOn) Engine.setupCards(st, cardPicks || [[], []]);
       // history: كلمات انلعبت قبل عند المضيف (أيام ومباريات سابقة)، كل الجوالات تتجنبها
       Object.assign(st, { hostId, rev, gameId: Engine.uid(), history: Words.usedIds().slice(0, 300) });
       Engine.beginTurn(st);
@@ -924,13 +964,20 @@ WB.Online = (() => {
     rematch() { act({ act: "rematch" }); },
 
     applySetting(key) {
-      if (!isHost() || !st || !["roundTime", "stealTime", "target", "rounds", "categories"].includes(key)) return;
+      if (!isHost() || !st) return;
+      // الكروت تتشغّل أو تنطفي من غرفة الانتظار بس
+      if (key === "cards") { if (st.phase === "lobby") { st.cardsOn = !!Store.settings.cards; commit(); } return; }
+      if (!["roundTime", "stealTime", "target", "rounds", "categories"].includes(key)) return;
       st.settings[key] = key === "categories" ? Store.settings.categories.slice() : Store.settings[key];
       // الجولات وسط المباراة: ما تنزل تحت الجولة الحالية
       if (key === "rounds" && Engine.isSolo(st)) st.settings.rounds = Math.max(Store.settings.rounds, st.cycle || 1);
       if (key === "target") Engine.checkWin(st);
       commit();
     },
+
+    /** كروت الفرق: اختيار كرت في غرفة الانتظار، ولعب كرت قبل الوقت */
+    pickCard(card) { if (st && st.phase === "lobby") act({ act: "pickCard", card }); },
+    playCard(team, card, target) { act({ act: "card", card, target }); },
 
     /** المضيف يغيّر نوع المباراة في غرفة الانتظار */
     setMode(mode) {

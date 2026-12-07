@@ -112,6 +112,8 @@ WB.UI = (() => {
     const ex = WB.Engine.explainer(s);
     const name = ex ? ex.name : "؟";
     const badge = `<span class="team-badge ${teamClass(ti)}">دور فريق ${esc(team.name)}</span>`;
+    // الفرق اللي يقدر هالجهاز يلعب كروتها: جهاز واحد = الفريقين، الجوالات = فريقي بس
+    const cardTeams = v.role === "local" ? [0, 1] : v.myTeam === 0 || v.myTeam === 1 ? [v.myTeam] : [];
     let html;
     if (v.role === "local" || v.role === "me") {
       html = `
@@ -122,6 +124,7 @@ WB.UI = (() => {
           <p class="who">${esc(name)}</p>
         </div>
         <p class="hint">${v.role === "me" ? "الكلمة بتطلع على جوالك بس. اشرحها لفريقك بالإشارة، بدون ما تتكلم أو تحرّك فمك." : "خذ الجهاز وتأكد إن ما أحد يشوف الشاشة غيرك."}</p>
+        ${cardsPanelHTML(s, cardTeams)}
         <button class="btn btn-primary btn-xl" data-action="ready">${icon("eye")}أنا جاهز، ورّني الكلمة</button>`;
     } else {
       const reading = s.phase === "reveal";
@@ -133,10 +136,107 @@ WB.UI = (() => {
           <p class="muted">${reading ? "الكلمة عند الشارح الحين" : "على الشرح بهالدور"} <span class="dots"><i></i><i></i><i></i></span></p>
         </div>
         <p class="hint">${v.myTeam === ti ? "جهّز نفسك، أنت من فريقه وبتخمّن!" : v.myTeam === 1 - ti ? `ركّز على الشرح وحاول تخمّن الكلمة! إذا خلص الوقت وما جابوها، عندكم ${stealLabel(s)} تسرقونها.` : ""}</p>
+        ${cardsPanelHTML(s, cardTeams)}
         ${v.offlineNote ? `<p class="banner">${esc(v.offlineNote)}</p>` : ""}`;
     }
     $("#turnView").innerHTML = html;
     rollExplainer(s, team, name);
+  }
+
+  /* ===== كروت الفرق ===== */
+  const cardInfo = (id) => WB.Engine.CARDS[id] || { name: id, icon: "⚡", desc: "" };
+
+  /** اختيار ٣ كروت للفريق (شاشة اللاعبين وغرفة الانتظار) */
+  function cardPicksHTML(ti, picks, editable) {
+    const n = picks.length;
+    return `
+      <div class="card-picks">
+        <p class="cp-title">⚡ كروت الفريق <small>${editable ? `اختاروا ٣ (${toArabicDigits(n)}/٣)` : `${toArabicDigits(n)}/٣`}</small></p>
+        <div class="cp-list">${WB.Engine.CARD_IDS.map((id) => {
+          const c = cardInfo(id), on = picks.includes(id);
+          return `<button type="button" class="cp ${on ? "on" : ""}" data-pick-card="${ti}:${id}" aria-pressed="${on}" title="${esc(c.desc)}" ${editable ? "" : "disabled"}><span>${c.icon}</span>${esc(c.name)}</button>`;
+        }).join("")}</div>
+        ${editable ? `<p class="cp-hint">لو ما كمّلتوا ٣، الباقي يكمل بالقرعة.</p>` : ""}
+      </div>`;
+  }
+
+  /** وصف الكروت (يطلع تحت الاختيار) */
+  function cardsGuideHTML() {
+    return `<ul class="cards-guide">${WB.Engine.CARD_IDS.map((id) => {
+      const c = cardInfo(id);
+      return `<li><b>${c.icon} ${esc(c.name)}</b> ${esc(c.desc)}</li>`;
+    }).join("")}</ul>`;
+  }
+
+  const teamOf = (s, id) => s.teams.findIndex((t) => t.players.some((p) => p.id === id));
+  /** نص كرت انلعب: «🔇 ميوت على فهد · الصقور» */
+  function playedLabel(s, c) {
+    const info = cardInfo(c.card);
+    const target = c.card === "mute" && c.target ? ` على ${esc(playerName(s, c.target))}` : "";
+    return `${info.icon} ${esc(info.name)}${target} <small>· ${esc(s.teams[c.team].name)}</small>`;
+  }
+
+  /** لوحة الكروت في شاشة الدور. teams = الفرق اللي يقدر هالجهاز يلعب لها */
+  function cardsPanelHTML(s, teams) {
+    if (!s.cards || !s.turnCards) return "";
+    const E = WB.Engine, tc = s.turnCards;
+    const played = tc.played.map((c) => `<span class="cp-played ${teamClass(c.team)}">${playedLabel(s, c)}</span>`).join("");
+    let html = played ? `<div class="cp-played-list">${played}</div>` : "";
+    if (tc.locked) return `<div class="cards-panel">${html}<p class="cp-note">🛡️ حصانة: محد يقدر يلعب كرت هالدور</p></div>`;
+    const parts = teams.map((t) => {
+      if (tc.played.some((c) => c.team === t)) return "";
+      const usable = E.cardsLeft(s, t).filter((id) => {
+        const k = E.CARDS[id].kind;
+        return k === "any" || (k === "attack" ? t !== s.turnTeam : t === s.turnTeam);
+      });
+      if (!usable.length) return "";
+      const targets = E.muteTargets(s);
+      return `
+        <div class="cards-team ${teamClass(t)}">
+          <p class="cp-title">⚡ كروت ${esc(s.teams[t].name)} <small>${t === s.turnTeam ? "لدوركم" : "على الخصم"}</small></p>
+          <div class="cp-list">${usable.map((id) => {
+            const c = cardInfo(id);
+            return id === "mute"
+              ? `<button type="button" class="cp" data-mute-open="${t}" title="${esc(c.desc)}" ${targets.length ? "" : "disabled"}><span>${c.icon}</span>${esc(c.name)}</button>`
+              : `<button type="button" class="cp" data-card="${id}" data-card-team="${t}" title="${esc(c.desc)}"><span>${c.icon}</span>${esc(c.name)}</button>`;
+          }).join("")}</div>
+          ${usable.includes("mute") ? `
+          <div class="mute-pick" data-mute-for="${t}" hidden>
+            <p>مين تسكّتون؟ 🔇</p>
+            <div class="cp-list">${targets.map((p) => `<button type="button" class="cp" data-card="mute" data-card-team="${t}" data-card-target="${esc(p.id)}">${esc(p.name)}</button>`).join("")}</div>
+          </div>` : ""}
+        </div>`;
+    }).join("");
+    if (!html && !parts.trim()) return "";
+    return `<div class="cards-panel">${html}${parts}<p class="cp-hint">الكروت تنلعب قبل ما يبدأ الوقت، وكل فريق له كرت واحد بالدور.</p></div>`;
+  }
+
+  /** أثر الكروت أثناء الشرح (يطلع فوق المؤقت للكل) */
+  function renderCardFx(s, v) {
+    const el = $("#cardFx");
+    const tc = s.turnCards;
+    if (!s.cards || !tc || !tc.played.length) { el.hidden = true; el.innerHTML = ""; return; }
+    const chips = tc.played.map((c) => `<span class="cp-played ${teamClass(c.team)}">${playedLabel(s, c)}</span>`).join("");
+    const amMuted = v.meId && WB.Engine.mutedId(s) === v.meId;
+    const eyes = WB.Engine.cardOn(s, "eyes");
+    el.innerHTML = `
+      ${v.word && eyes ? `<p class="cp-big">🙈 غمّض عيونك واشرح!</p>` : ""}
+      ${amMuted ? `<p class="cp-big">🔇 أنت ميوت هالدور، لا تخمّن!</p>` : ""}
+      <div class="cp-played-list">${chips}</div>`;
+    el.hidden = false;
+  }
+
+  /** الكرت ينلعب: يطلع كبير على الشاشة للكل */
+  let flashTimer = null;
+  function cardFlash(s, c) {
+    let el = $("#cardFlash");
+    if (!el) { el = document.createElement("div"); el.id = "cardFlash"; el.className = "card-flash"; document.body.appendChild(el); }
+    const info = cardInfo(c.card);
+    const target = c.card === "mute" && c.target ? `<small>على ${esc(playerName(s, c.target))}</small>` : "";
+    el.innerHTML = `<div class="cf-box ${teamClass(c.team)}"><span class="cf-icon">${info.icon}</span><b>${esc(info.name)}</b>${target}<small>فريق ${esc(s.teams[c.team].name)}</small></div>`;
+    el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => el.classList.remove("show"), 1800);
   }
 
   /** شاشة الدور في «كل واحد لحاله»: الشارح يشرح للكل */
@@ -453,6 +553,7 @@ WB.UI = (() => {
     if (isSolo(v.state)) return renderSoloPlay(v);
     const s = v.state;
     const stealing = s.phase === "steal";
+    renderCardFx(s, v);
     const own = s.turnTeam;
     const other = 1 - own;
 
@@ -499,6 +600,7 @@ WB.UI = (() => {
   /** شاشة الشرح في «كل واحد لحاله»: ما فيه سرقة، والشارح يحدد جابوها أو لا */
   function renderSoloPlay(v) {
     const s = v.state;
+    $("#cardFx").hidden = true;
     $("#stealBanner").hidden = true;
     $(".play").classList.remove("stealing");
     $("#playExplainer").hidden = !v.word;
@@ -560,8 +662,8 @@ WB.UI = (() => {
     const title = !scored
       ? "ما أحد جابها هالمرة"
       : r.stolen
-        ? `سرقها فريق ${esc(s.teams[to].name)}! +١`
-        : `جابوها! +١ لـ ${esc(s.teams[to].name)}`;
+        ? `${r.joined ? "👀 جابها" : "سرقها"} فريق ${esc(s.teams[to].name)}! +${toArabicDigits(r.pts || 1)}`
+        : `جابوها! +${toArabicDigits(r.pts || 1)} لـ ${esc(s.teams[to].name)}`;
     $("#resultView").innerHTML = `
       <div class="verdict-badge">
         <div class="verdict-icon ${scored ? "got" : "miss"}">${icon(scored ? "check" : "x")}</div>
@@ -583,7 +685,7 @@ WB.UI = (() => {
       resultBumpKey = bumpKey;
       const num = $(`#resultView .score-card.${teamClass(to)} .sc-num`);
       if (num) {
-        num.textContent = s.teams[to].score - 1;
+        num.textContent = Math.max(0, s.teams[to].score - (r.pts || 1));
         num.classList.remove("bump");
         setTimeout(() => { num.textContent = s.teams[to].score; num.classList.add("bump"); }, 450);
       }
@@ -880,6 +982,7 @@ WB.UI = (() => {
     updateBar, renderSteppers, renderCategoryChips, syncSettingsScreen,
     renderTurn, renderReveal, renderPlay, renderResult, renderWin, scoreboardHTML, sortBoard,
     Timer, confirm, notify, toast, sparks, setSkip, setReport, openReport, swapWord, stealOver, soloTimeUp, setMode,
+    cardPicksHTML, cardsGuideHTML, cardFlash,
     reportsLeft: () => reportState.left
   };
 })();
