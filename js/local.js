@@ -205,7 +205,7 @@ WB.Local = (() => {
         </ul>
         <button type="button" class="btn btn-ghost btn-sm" data-add-player="${ti}">${UI.icon("plus")}إضافة لاعب</button>
         ${UI.cardPicksHTML(ti, setup.cardPicks[ti], true)}
-      </div>`).join("") + `<div class="cards-guide-wrap"><p class="cp-title">⚡ وش يسوي كل كرت؟</p>${UI.cardsGuideHTML()}</div>`;
+      </div>`).join("") + `<div class="cards-guide-wrap"><p class="cp-title">⚡ وش تسوي كل وسيلة؟</p>${UI.cardsGuideHTML()}</div>`;
     UI.$("#setCards").checked = !!Store.settings.cards;
     document.body.dataset.cards = Store.settings.cards ? "on" : "off";
     UI.renderSteppers(UI.$('[data-screen="setup"]'));
@@ -285,7 +285,7 @@ WB.Local = (() => {
         const list = setup.cardPicks[+ti];
         const i = list.indexOf(id);
         if (i !== -1) list.splice(i, 1);
-        else if (list.length >= WB.Engine.HAND) { UI.toast("كل فريق ياخذ ٣ كروت بس، شيلوا واحد أول"); return; }
+        else if (list.length >= WB.Engine.HAND) { UI.toast("كل فريق ياخذ ٣ وسائل بس، شيلوا وحدة أول"); return; }
         else list.push(id);
         Store.saveSetup(setup);
         renderSetup();

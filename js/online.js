@@ -651,7 +651,7 @@ WB.Online = (() => {
           : `<button class="btn btn-soft btn-sm join-team" data-join-team="${i}">انضم لهالفريق</button>`}
         ${st.cardsOn ? UI.cardPicksHTML(i, (st.cardPicks || [[], []])[i], me.team === i) : ""}
       </div>`;
-    }).join("") + (st.cardsOn ? `<div class="cards-guide-wrap"><p class="cp-title">⚡ وش يسوي كل كرت؟ <small>كل فريق يختار كروته</small></p>${UI.cardsGuideHTML()}</div>` : "");
+    }).join("") + (st.cardsOn ? `<div class="cards-guide-wrap"><p class="cp-title">⚡ وش تسوي كل وسيلة؟ <small>كل فريق يختار وسائله</small></p>${UI.cardsGuideHTML()}</div>` : "");
     document.body.dataset.cards = st.cardsOn ? "on" : "off";
 
     if (focusTeam !== undefined) {
@@ -672,7 +672,7 @@ WB.Online = (() => {
         <div class="panel-row"><label>وقت الدور</label><div class="stepper" data-stepper="roundTime"></div></div>
         <div class="panel-row"><label>وقت السرقة</label><div class="stepper" data-stepper="stealTime"></div></div>
         <div class="panel-row"><label>نقاط الفوز</label><div class="stepper" data-stepper="target"></div></div>
-        <div class="panel-row"><label for="lobbyCards">كروت الفرق ⚡</label><label class="switch"><input type="checkbox" id="lobbyCards" data-lobby-cards ${st.cardsOn ? "checked" : ""} /><span></span></label></div>`;
+        <div class="panel-row"><label for="lobbyCards">وسائل المساعدة ⚡</label><label class="switch"><input type="checkbox" id="lobbyCards" data-lobby-cards ${st.cardsOn ? "checked" : ""} /><span></span></label></div>`;
       UI.renderSteppers(panel);
     } else {
       panel.innerHTML = solo
@@ -683,7 +683,7 @@ WB.Online = (() => {
         <div class="panel-row"><span>وقت الدور</span><b>${s.roundTime} ثانية</b></div>
         <div class="panel-row"><span>وقت السرقة</span><b>${WB.Engine.stealSec(st)} ${WB.Engine.stealSec(st) <= 10 ? "ثواني" : "ثانية"}</b></div>
         <div class="panel-row"><span>نقاط الفوز</span><b>${s.target} نقاط</b></div>
-        <div class="panel-row"><span>كروت الفرق ⚡</span><b>${st.cardsOn ? "شغّالة" : "مطفية"}</b></div>`;
+        <div class="panel-row"><span>وسائل المساعدة ⚡</span><b>${st.cardsOn ? "شغّالة" : "مطفية"}</b></div>`;
     }
     UI.$("#lobbyStart").hidden = !isHost();
     UI.$("#lobbyWait").hidden = isHost();
