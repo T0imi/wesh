@@ -1281,3 +1281,12 @@ html.standalone input, html.standalone textarea { -webkit-user-select: text; use
   background-repeat: no-repeat !important; background-size: 14px !important; background-position: left 10px center !important;
 }
 .my-name-input:focus { border-style: solid !important; border-color: var(--violet) !important; box-shadow: none !important; }
+/* شرح وسائل المساعدة اللي انستخدمت: سطر لكل وسيلة، والمهم للاعب نفسه يطلع أبرز */
+.cp-notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; text-align: start; }
+.cp-notes li { padding: 8px 12px; border-radius: 12px; background: var(--bg-2); color: var(--muted); font-size: 0.88rem; line-height: 1.6; }
+.cp-notes li.big {
+  color: var(--text); font-weight: 700; font-size: 0.98rem;
+  background: color-mix(in srgb, var(--warn) 14%, var(--bg-2)); border: 1.5px solid color-mix(in srgb, var(--warn) 50%, transparent);
+}
+#revealNotes:empty { display: none; }
+#revealNotes { width: 100%; }

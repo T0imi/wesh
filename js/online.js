@@ -518,15 +518,16 @@ WB.Online = (() => {
         timeUpShown = false;
         if (amEx && st.phase === "reveal") {
           UI.renderReveal(myWord());
+          UI.revealNotes(st);
           UI.setSkip(true, !skipUsed());
           UI.setReport(true, reportsLeft());
           UI.show("reveal");
         } else if (amEx) {
-          UI.renderTurn({ state: st, role: "me" });
+          UI.renderTurn({ state: st, role: "me", meId: me.id, myTeam: me.team });
           UI.show("turn");
         } else {
           UI.renderTurn({
-            state: st, role: "other", myTeam: me.team,
+            state: st, role: "other", myTeam: me.team, meId: me.id,
             offlineNote: !ex
               ? (Engine.isSolo(st) ? "ما فيه أحد متصل يشرح الحين. اللعبة تكمل أول ما يرجع واحد."
                 : `ما فيه أحد متصل من فريق ${st.teams[st.turnTeam].name}. اللعبة تكمل أول ما يرجع واحد منهم.`)

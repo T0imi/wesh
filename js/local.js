@@ -71,6 +71,7 @@ WB.Local = (() => {
         break;
       case "reveal":
         UI.renderReveal(word);
+        UI.revealNotes(s);
         UI.setSkip(true, !s.skipUsed);
         UI.setReport(true, reportsLeft());
         UI.show("reveal");

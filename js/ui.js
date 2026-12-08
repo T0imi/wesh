@@ -124,7 +124,7 @@ WB.UI = (() => {
           <p class="who">${esc(name)}</p>
         </div>
         <p class="hint">${v.role === "me" ? "الكلمة بتطلع على جوالك بس. اشرحها لفريقك بالإشارة، بدون ما تتكلم أو تحرّك فمك." : "خذ الجهاز وتأكد إن ما أحد يشوف الشاشة غيرك."}</p>
-        ${cardsPanelHTML(s, cardTeams)}
+        ${cardsPanelHTML(s, cardTeams, { explainer: true, meId: v.meId, myTeam: v.myTeam })}
         <button class="btn btn-primary btn-xl" data-action="ready">${icon("eye")}أنا جاهز، ورّني الكلمة</button>`;
     } else {
       const reading = s.phase === "reveal";
@@ -136,7 +136,7 @@ WB.UI = (() => {
           <p class="muted">${reading ? "الكلمة عند الشارح الحين" : "على الشرح بهالدور"} <span class="dots"><i></i><i></i><i></i></span></p>
         </div>
         <p class="hint">${v.myTeam === ti ? "جهّز نفسك، أنت من فريقه وبتخمّن!" : v.myTeam === 1 - ti ? `ركّز على الشرح وحاول تخمّن الكلمة! إذا خلص الوقت وما جابوها، عندكم ${stealLabel(s)} تسرقونها.` : ""}</p>
-        ${cardsPanelHTML(s, cardTeams)}
+        ${cardsPanelHTML(s, cardTeams, { explainer: false, meId: v.meId, myTeam: v.myTeam })}
         ${v.offlineNote ? `<p class="banner">${esc(v.offlineNote)}</p>` : ""}`;
     }
     $("#turnView").innerHTML = html;
@@ -204,19 +204,61 @@ WB.UI = (() => {
 
   const playedChips = (s) => s.turnCards.played.map((c) => `<span class="cp-played ${teamClass(c.team)}">${playedLabel(s, c)}</span>`).join("");
 
+  /** شرح الوسائل اللي انستخدمت هالجولة، وكل واحد يشوف اللي يخصه.
+      view: {explainer: هالجهاز عند الشارح؟، meId، myTeam} */
+  function helperNotesHTML(s, view = {}) {
+    const tc = s.turnCards;
+    if (!s.cards || !tc || !tc.played.length) return "";
+    const tname = (t) => esc(s.teams[t].name);
+    const notes = tc.played.map((c) => {
+      const mine = view.myTeam === c.team;
+      switch (c.card) {
+        case "eyes":
+          return view.explainer
+            ? [true, s.phase === "play" || s.phase === "steal"
+              ? `🙈 «غمّض»: غمّض عيونك الحين واشرح وأنت مغمّض لين يخلص دورك.`
+              : `🙈 الفريق الثاني استخدم عليك «غمّض»: أول ما يبدأ الوقت غمّض عيونك واشرح وأنت مغمّض لين يخلص دورك.`]
+            : [false, `🙈 الشارح بيشرح وهو مغمّض عيونه.`];
+        case "mute":
+          return view.meId && view.meId === c.target
+            ? [true, `🔇 أنت ميوت هالجولة: لا تخمّن لين يخلص الدور.`]
+            : [false, `🔇 ${esc(playerName(s, c.target))} ما يخمّن هالجولة.`];
+        case "double":
+          return [false, view.explainer ? `✌️ كلمتك بتطلع صعبة، واللي يجيبها ياخذ نقطتين.` : `✌️ الكلمة صعبة، واللي يجيبها ياخذ نقطتين.`];
+        case "shield":
+          return [false, `🛡️ فريق ${tname(1 - c.team)} ما يقدر يستخدم أي وسيلة هالجولة.`];
+        case "join":
+          return mine
+            ? [true, `👀 خمّنوا معهم! اللي يجيبها أول ياخذ النقطة لفريقه.`]
+            : [false, `👀 فريق ${tname(c.team)} يخمّن معكم، واللي يجيبها أول ياخذ النقطة لفريقه.`];
+        case "rush":
+          return [false, `⏳ نقصت ١٥ ثانية من الوقت.`];
+        default:
+          return null;
+      }
+    }).filter(Boolean);
+    return `<ul class="cp-notes">${notes.map(([big, t]) => `<li class="${big ? "big" : ""}">${t}</li>`).join("")}</ul>`;
+  }
+
   /** شاشة الدور: الوسائل اللي تنستخدم قبل ما يبدأ الوقت */
-  function cardsPanelHTML(s, teams) {
+  function cardsPanelHTML(s, teams, view = {}) {
     if (!s.cards || !s.turnCards) return "";
     helperState = s;
     const chips = playedChips(s);
     const rows = helpersRows(s, teams);
-    const sb = s.turnCards.shieldBy;
-    const shieldNote = sb === 0 || sb === 1 ? `<p class="cp-note">🛡️ فريق ${esc(s.teams[1 - sb].name)} ما يقدر يستخدم وسيلة هالدور</p>` : "";
-    if (!chips && !rows && !shieldNote) return "";
+    const notes = helperNotesHTML(s, view);
+    if (!chips && !rows) return "";
     return `<div class="cards-panel">
-      ${chips ? `<div class="cp-played-list">${chips}</div>` : ""}${shieldNote}${rows}
+      ${chips ? `<div class="cp-played-list">${chips}</div>` : ""}${notes}${rows}
       ${rows ? `<p class="cp-hint">اضغط أي وسيلة تشوف وش تسوي قبل ما تستخدمها.</p>` : ""}
     </div>`;
+  }
+
+  /** شاشة الكلمة (عند الشارح بس): شرح الوسائل اللي تخصه، مثل «غمّض» */
+  function revealNotes(s) {
+    const el = $("#revealNotes");
+    if (!el) return;
+    el.innerHTML = s && !isSolo(s) ? helperNotesHTML(s, { explainer: true }) : "";
   }
 
   /** شاشة الشرح: الوسائل اللي انستخدمت، وأزرار «عجّلوا» و«دخّلونا» للخصم */
@@ -226,18 +268,13 @@ WB.UI = (() => {
     if (!s.cards || !tc) { el.hidden = true; el.innerHTML = ""; return; }
     helperState = s;
     const teams = v.myTeam === 0 || v.myTeam === 1 ? [v.myTeam] : [0, 1];
-    const E = WB.Engine;
-    const amMuted = v.meId && E.mutedId(s) === v.meId;
-    const eyes = E.cardOn(s, "eyes");
-    const join = E.cardOn(s, "join");
-    const iJoin = join && (v.myTeam === join.team);
     const chips = playedChips(s);
     const rows = helpersRows(s, teams);
+    // شرح كل وسيلة انستخدمت (الشارح يشوف «غمّض عيونك»، والمسكّت يشوف إنه ميوت…)
+    const notes = helperNotesHTML(s, { explainer: !!v.word, meId: v.meId, myTeam: v.myTeam });
     el.innerHTML = `
-      ${v.word && eyes ? `<p class="cp-big">🙈 غمّض عيونك واشرح!</p>` : ""}
-      ${amMuted ? `<p class="cp-big">🔇 أنت ميوت هالدور، لا تخمّن!</p>` : ""}
-      ${iJoin ? `<p class="cp-big">👀 خمّنوا معهم! اللي يجيبها أول ياخذ النقطة</p>` : ""}
       ${chips ? `<div class="cp-played-list">${chips}</div>` : ""}
+      ${notes}
       ${rows}`;
     el.hidden = !el.textContent.trim() && !rows;
   }
@@ -1030,7 +1067,7 @@ WB.UI = (() => {
     updateBar, renderSteppers, renderCategoryChips, syncSettingsScreen,
     renderTurn, renderReveal, renderPlay, renderResult, renderWin, scoreboardHTML, sortBoard,
     Timer, confirm, notify, toast, sparks, setSkip, setReport, openReport, swapWord, stealOver, soloTimeUp, setMode,
-    cardsGuideHTML, cardPicksHTML, cardFlash, openHelper,
+    cardsGuideHTML, cardPicksHTML, cardFlash, openHelper, revealNotes,
     reportsLeft: () => reportState.left
   };
 })();
