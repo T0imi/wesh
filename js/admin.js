@@ -77,6 +77,10 @@
     }
     rows = data || [];
     render();
+    // عمود السلة ناقص في قاعدة البيانات: «تم» يشتغل، بس السلة تحتاج تشغيل ملف SQL
+    if (rows.length && !("deleted_at" in rows[0])) {
+      $("#dashError").textContent = "سلة المحذوفات ما تشتغل للحين: شغّل ملف word_reports_trash.sql في Supabase ← SQL Editor.";
+    }
   }
 
   /** يجمع البلاغات حسب الكلمة، والأكثر بلاغات فوق */
@@ -204,8 +208,15 @@
     btn.disabled = true;
     const wordId = btn.dataset.resolve || btn.dataset.reopen;
     // ما نلمس اللي في السلة (deleted_at فيه وقت)
-    const { error } = await db.from("word_reports").update({ resolved: !!res }).eq("word_id", wordId).eq("resolved", !res).is("deleted_at", null);
-    if (error) { btn.disabled = false; $("#dashError").textContent = "ما قدرنا نحدّث البلاغ، جرّب مرة ثانية."; return; }
+    const upd = () => db.from("word_reports").update({ resolved: !!res }).eq("word_id", wordId).eq("resolved", !res);
+    let { error } = await upd().is("deleted_at", null);
+    // عمود السلة مو موجود في قاعدة البيانات (ملف word_reports_trash.sql ما انشغّل): نحدّث بدونه
+    if (error && /deleted_at/.test(error.message || "")) ({ error } = await upd());
+    if (error) {
+      btn.disabled = false;
+      $("#dashError").textContent = "ما قدرنا نحدّث البلاغ، جرّب مرة ثانية." + (error.message ? ` (${error.message})` : "");
+      return;
+    }
     rows.forEach((r) => { if (r.word_id === wordId && !r.deleted_at) r.resolved = !!res; });
     render();
   });

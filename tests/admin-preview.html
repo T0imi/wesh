@@ -83,7 +83,10 @@
     };
     const table = (name) => {
       const q = { select() { return q; }, order() { return q; }, limit() { return Promise.resolve({ data: fake[name], error: null }); },
-        update() { const r = { eq: () => r, is: () => r, not: () => r, in: () => r, then: (ok) => ok({ error: null }) }; return r; },
+        // مثل Supabase لما عمود السلة ناقص: أي شرط على deleted_at يرجع خطأ
+        update() { let bad = false; const col = (c) => { if (c === "deleted_at") bad = true; return r; };
+          const r = { eq: () => r, is: col, not: col, in: () => r,
+            then: (ok) => ok({ error: bad ? { code: "42703", message: "column word_reports.deleted_at does not exist" } : null }) }; return r; },
         delete() { const r = { eq: () => r, is: () => r, not: () => r, in: () => r, then: (ok) => ok({ error: null }) }; return r; } };
       return q;
     };
