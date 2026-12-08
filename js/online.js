@@ -651,7 +651,7 @@ WB.Online = (() => {
           : `<button class="btn btn-soft btn-sm join-team" data-join-team="${i}">انضم لهالفريق</button>`}
         ${st.cardsOn ? UI.cardPicksHTML(i, (st.cardPicks || [[], []])[i], me.team === i) : ""}
       </div>`;
-    }).join("") + (st.cardsOn ? `<details class="helpers-info wide"><summary>⚡ وش هي؟ وسائل المساعدة</summary><p>كل فريق يختار ٣ وسائل من جوالاته، وكل وسيلة مرة وحدة بالمباراة. وكل فريق يستخدم وسيلة وحدة بالدور.</p>${UI.cardsGuideHTML()}</details>` : "");
+    }).join("") + (st.cardsOn ? `<details class="helpers-info wide"><summary>وش هي وسائل المساعدة؟</summary><p>كل فريق يختار ٣ وسائل من جوالاته، وكل وسيلة مرة وحدة بالمباراة. وكل فريق يستخدم وسيلة وحدة بالدور.</p>${UI.cardsGuideHTML()}</details>` : "");
     document.body.dataset.cards = st.cardsOn ? "on" : "off";
 
     if (focusTeam !== undefined) {
