@@ -1254,3 +1254,10 @@ body[data-cards="off"] .card-picks, body[data-cards="off"] .cards-guide-wrap { d
 /* سطر شرح صغير تحت اسم كل إعداد */
 .setting-hint { display: block; margin-top: 2px; font-size: 0.76rem; font-weight: 500; color: var(--muted); line-height: 1.5; }
 .panel-row > label, .panel-row > span { min-width: 0; }
+
+/* شاشتي «وش تبون تلعبون؟» و«كيف بتلعبون؟» على اللابتوب: العنوان أكبر ونازل فوق الكروت */
+@media (min-width: 760px) {
+  .screen[data-screen="kind"], .screen[data-screen="mode"] { justify-content: center; gap: 28px; padding-bottom: 6vh; }
+  .screen[data-screen="kind"] .mode-grid, .screen[data-screen="mode"] .mode-grid { margin: 0; }
+  .screen[data-screen="kind"] .topline h2, .screen[data-screen="mode"] .topline h2 { font-size: 2.3rem; }
+}
