@@ -1290,3 +1290,6 @@ html.standalone input, html.standalone textarea { -webkit-user-select: text; use
 }
 #revealNotes:empty { display: none; }
 #revealNotes { width: 100%; }
+/* خلفية الزر الثابت تحت (sticky-cta) بعرض الشاشة كامل، وفي اللابتوب عرض الشاشة يحسب شريط التمرير
+   فتطلع ٨ بكسل زيادة والصفحة تتحرك يمين يسار. نقص الزيادة بدون ما نخرّب الزر الثابت */
+html, body { overflow-x: clip; }

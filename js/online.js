@@ -623,7 +623,7 @@ WB.Online = (() => {
         <div class="team-head">
           <span class="team-dot"></span>
           <h3 style="flex:1">اللاعبين</h3>
-          <span class="team-count">${roster.length} لاعبين</span>
+          <span class="team-count">${UI.playersLabel(roster.length)}</span>
         </div>
         <ul class="players">
           ${roster.map((p) => `
@@ -645,7 +645,7 @@ WB.Online = (() => {
           ${isHost()
             ? `<input type="text" class="team-name-input" data-lobby-team-name="${i}" value="${UI.esc(st.teamNames[i])}" placeholder="اكتب اسم الفريق" maxlength="18" aria-label="اسم الفريق" />`
             : `<h3 style="flex:1">${UI.esc(name)}</h3>`}
-          <span class="team-count">${list.length} لاعبين</span>
+          <span class="team-count">${UI.playersLabel(list.length)}</span>
         </div>
         <ul class="players">
           ${list.map((p) => `

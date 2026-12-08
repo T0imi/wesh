@@ -174,7 +174,7 @@ WB.Local = (() => {
         <div class="team-head">
           <span class="team-dot"></span>
           <h3 style="flex:1">اللاعبين</h3>
-          <span class="team-count">${setup.players.filter((p) => p.trim()).length} لاعبين</span>
+          <span class="team-count">${UI.playersLabel(setup.players.filter((p) => p.trim()).length)}</span>
         </div>
         <ul class="players">
           ${setup.players.map((p, pi) => `
@@ -195,7 +195,7 @@ WB.Local = (() => {
         <div class="team-head">
           <span class="team-dot"></span>
           <input type="text" class="team-name-input" data-team-name="${ti}" value="${UI.esc(t.name)}" maxlength="18" placeholder="اكتب اسم الفريق" aria-label="اسم الفريق" />
-          <span class="team-count">${t.players.filter((p) => p.trim()).length} لاعبين</span>
+          <span class="team-count">${UI.playersLabel(t.players.filter((p) => p.trim()).length)}</span>
         </div>
         <ul class="players">
           ${t.players.map((p, pi) => `
@@ -222,11 +222,11 @@ WB.Local = (() => {
   function updateCounts() {
     if (solo()) {
       const c = UI.$("#setupTeams .team-count");
-      if (c) c.textContent = `${setup.players.filter((p) => p.trim()).length} لاعبين`;
+      if (c) c.textContent = `${UI.playersLabel(setup.players.filter((p) => p.trim()).length)}`;
       return;
     }
     UI.$$("#setupTeams .team-card").forEach((card, ti) => {
-      card.querySelector(".team-count").textContent = `${setup.teams[ti].players.filter((p) => p.trim()).length} لاعبين`;
+      card.querySelector(".team-count").textContent = `${UI.playersLabel(setup.teams[ti].players.filter((p) => p.trim()).length)}`;
     });
     updateBalance();
   }
@@ -239,7 +239,7 @@ WB.Local = (() => {
     hint.hidden = diff < 2;
     if (diff >= 2) {
       const small = n[0] < n[1] ? 0 : 1;
-      hint.textContent = `فريق ${setup.teams[small].name || "الثاني"} أقل بـ ${diff} لاعبين، فلاعبينه بيشرحون أكثر. وزّعوهم بالتساوي عشان الكل ياخذ حقه.`;
+      hint.textContent = `فريق ${setup.teams[small].name || "الثاني"} أقل بـ ${UI.playersLabel(diff)}، فلاعبينه بيشرحون أكثر. وزّعوهم بالتساوي عشان الكل ياخذ حقه.`;
     }
   }
 

@@ -13,6 +13,8 @@ WB.UI = (() => {
   const secWord = (n) => (n >= 3 && n <= 10 ? "ثواني" : "ثانية");
   const stealLabel = (s) => { const n = WB.Engine.stealSec(s); return `${toArabicDigits(n)} ${secWord(n)}`; };
   // ١ جولة، ٢ جولتين، ٣–١٠ جولات
+  // ٠ ما فيه، ١ لاعب واحد، ٢ لاعبين، ٣–١٠ لاعبين، ١١ وفوق لاعب
+  const playersLabel = (n) => (n === 0 ? "ما فيه أحد" : n === 1 ? "لاعب واحد" : n === 2 ? "لاعبين اثنين" : `${toArabicDigits(n)} ${n <= 10 ? "لاعبين" : "لاعب"}`);
   const roundsLabel = (n) => (n === 1 ? "جولة وحدة" : n === 2 ? "جولتين" : `${n} جولات`);
   const isSolo = (s) => WB.Engine.isSolo(s);
 
@@ -135,7 +137,7 @@ WB.UI = (() => {
           <p class="who">${esc(name)}</p>
           <p class="muted">${reading ? "الكلمة عند الشارح الحين" : "على الشرح بهالدور"} <span class="dots"><i></i><i></i><i></i></span></p>
         </div>
-        <p class="hint">${v.myTeam === ti ? "جهّز نفسك، أنت من فريقه وبتخمّن!" : v.myTeam === 1 - ti ? `ركّز على الشرح وحاول تخمّن الكلمة! إذا خلص الوقت وما جابوها، عندكم ${stealLabel(s)} تسرقونها.` : ""}</p>
+        <p class="hint">${v.meId && WB.Engine.mutedId(s) === v.meId ? "" : v.myTeam === ti ? "جهّز نفسك، أنت من فريقه وبتخمّن!" : v.myTeam === 1 - ti ? `ركّز على الشرح وحاول تخمّن الكلمة! إذا خلص الوقت وما جابوها، عندكم ${stealLabel(s)} تسرقونها.` : ""}</p>
         ${cardsPanelHTML(s, cardTeams, { explainer: false, meId: v.meId, myTeam: v.myTeam })}
         ${v.offlineNote ? `<p class="banner">${esc(v.offlineNote)}</p>` : ""}`;
     }
@@ -216,7 +218,9 @@ WB.UI = (() => {
         case "eyes":
           return view.explainer
             ? [true, `🙈 اشرح وأنت مغمّض`]
-            : [true, `🙈 ركّزوا عليه لا يفتح عينه`];
+            : typeof view.myTeam === "number" && !mine
+              ? [true, `🙈 شارحكم يشرح وهو مغمّض`]
+              : [true, `🙈 ركّزوا عليه لا يفتح عينه`];
         case "mute":
           return view.meId && view.meId === c.target
             ? [true, `🔇 أنت ميوت هالجولة: لا تخمّن لين يخلص الدور.`]
@@ -603,6 +607,8 @@ WB.UI = (() => {
       document.body.classList.toggle("hurry", sec <= 5 && ms > 0);
       if (sec !== lastSec) {
         $("#timerNum").textContent = toArabicDigits(sec);
+        const unit = $("#timerNum").nextElementSibling;
+        if (unit) unit.textContent = secWord(sec);
         if (lastSec !== null && sec > 0 && sec <= 10 && WB.Store.settings.ticks) {
           WB.Sound.play(sec <= 3 ? "tickHard" : "tick");
           if (sec <= 3) WB.Sound.vibrate(30);
@@ -673,7 +679,9 @@ WB.UI = (() => {
           : `القرار عند ${name}: سرقوها أو لا.`;
       } else {
         $("#watchTitle").textContent = `${name} على الشرح الحين`;
-        $("#watchSub").textContent = v.myTeam === s.turnTeam
+        $("#watchSub").textContent = v.meId && WB.Engine.mutedId(s) === v.meId
+          ? "تابع بس، وخمّن بالدور الجاي 🤫"
+          : v.myTeam === s.turnTeam
           ? "خمّن بصوت عالي، وقول الكلمة صح مثل ما هي بالضبط!"
           : `ركّز على الشرح وحاول تخمّن الكلمة. إذا خلص وقت فريق ${s.teams[s.turnTeam].name}، عندكم ${stealLabel(s)} تسرقونها.`;
       }
@@ -1060,7 +1068,7 @@ WB.UI = (() => {
   }
 
   return {
-    $, $$, esc, icon, teamClass,
+    $, $$, esc, icon, teamClass, playersLabel,
     show, current: () => current, previous: () => previous,
     updateBar, renderSteppers, renderCategoryChips, syncSettingsScreen,
     renderTurn, renderReveal, renderPlay, renderResult, renderWin, scoreboardHTML, sortBoard,
