@@ -1251,3 +1251,7 @@ body[data-cards="off"] .card-picks, body[data-cards="off"] .cards-guide-wrap { d
 
 .helpers-info { min-width: 0; max-width: 100%; }
 .helpers-info p, .cards-guide li { white-space: normal; overflow-wrap: anywhere; }
+
+/* سطر شرح صغير تحت اسم كل إعداد */
+.setting-hint { display: block; margin-top: 2px; font-size: 0.76rem; font-weight: 500; color: var(--muted); line-height: 1.5; }
+.panel-row > label, .panel-row > span { min-width: 0; }

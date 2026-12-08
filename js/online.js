@@ -666,24 +666,24 @@ WB.Online = (() => {
     if (isHost()) {
       panel.innerHTML = solo
         ? `
-        <div class="panel-row"><label>وقت الدور</label><div class="stepper" data-stepper="roundTime"></div></div>
-        <div class="panel-row"><label>عدد الجولات <small class="muted">(كم مرة يشرح كل واحد)</small></label><div class="stepper" data-stepper="rounds"></div></div>`
+        <div class="panel-row"><label>وقت الدور<small class="setting-hint">كم ثانية يشرح الشارح</small></label><div class="stepper" data-stepper="roundTime"></div></div>
+        <div class="panel-row"><label>عدد الجولات<small class="setting-hint">كم مرة يشرح كل لاعب</small></label><div class="stepper" data-stepper="rounds"></div></div>`
         : `
-        <div class="panel-row"><label>وقت الدور</label><div class="stepper" data-stepper="roundTime"></div></div>
-        <div class="panel-row"><label>وقت السرقة</label><div class="stepper" data-stepper="stealTime"></div></div>
-        <div class="panel-row"><label>نقاط الفوز</label><div class="stepper" data-stepper="target"></div></div>
-        <div class="panel-row"><label for="lobbyCards">⚡ وسائل المساعدة</label><label class="switch"><input type="checkbox" id="lobbyCards" data-lobby-cards ${st.cardsOn ? "checked" : ""} /><span></span></label></div>`;
+        <div class="panel-row"><label>وقت الدور<small class="setting-hint">كم ثانية يشرح الشارح</small></label><div class="stepper" data-stepper="roundTime"></div></div>
+        <div class="panel-row"><label>وقت السرقة<small class="setting-hint">وقت الخصم يسرقها بعد ما يخلص وقتكم</small></label><div class="stepper" data-stepper="stealTime"></div></div>
+        <div class="panel-row"><label>نقاط الفوز<small class="setting-hint">أول فريق يوصلها يفوز</small></label><div class="stepper" data-stepper="target"></div></div>
+        <div class="panel-row"><label for="lobbyCards">⚡ وسائل المساعدة<small class="setting-hint">كل فريق يختار ٣ يستخدمها بالمباراة</small></label><label class="switch"><input type="checkbox" id="lobbyCards" data-lobby-cards ${st.cardsOn ? "checked" : ""} /><span></span></label></div>`;
       UI.renderSteppers(panel);
     } else {
       panel.innerHTML = solo
         ? `
-        <div class="panel-row"><span>وقت الدور</span><b>${s.roundTime} ثانية</b></div>
-        <div class="panel-row"><span>عدد الجولات</span><b>${roundsText}</b></div>`
+        <div class="panel-row"><span>وقت الدور<small class="setting-hint">كم ثانية يشرح الشارح</small></span><b>${s.roundTime} ثانية</b></div>
+        <div class="panel-row"><span>عدد الجولات<small class="setting-hint">كم مرة يشرح كل لاعب</small></span><b>${roundsText}</b></div>`
         : `
-        <div class="panel-row"><span>وقت الدور</span><b>${s.roundTime} ثانية</b></div>
-        <div class="panel-row"><span>وقت السرقة</span><b>${WB.Engine.stealSec(st)} ${WB.Engine.stealSec(st) <= 10 ? "ثواني" : "ثانية"}</b></div>
-        <div class="panel-row"><span>نقاط الفوز</span><b>${s.target} نقاط</b></div>
-        <div class="panel-row"><span>⚡ وسائل المساعدة</span><b>${st.cardsOn ? "شغّالة" : "مطفية"}</b></div>`;
+        <div class="panel-row"><span>وقت الدور<small class="setting-hint">كم ثانية يشرح الشارح</small></span><b>${s.roundTime} ثانية</b></div>
+        <div class="panel-row"><span>وقت السرقة<small class="setting-hint">وقت الخصم يسرقها بعد ما يخلص وقتكم</small></span><b>${WB.Engine.stealSec(st)} ${WB.Engine.stealSec(st) <= 10 ? "ثواني" : "ثانية"}</b></div>
+        <div class="panel-row"><span>نقاط الفوز<small class="setting-hint">أول فريق يوصلها يفوز</small></span><b>${s.target} نقاط</b></div>
+        <div class="panel-row"><span>⚡ وسائل المساعدة<small class="setting-hint">كل فريق يختار ٣ يستخدمها بالمباراة</small></span><b>${st.cardsOn ? "شغّالة" : "مطفية"}</b></div>`;
     }
     UI.$("#lobbyStart").hidden = !isHost();
     UI.$("#lobbyWait").hidden = isHost();
