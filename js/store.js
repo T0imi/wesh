@@ -25,7 +25,8 @@ WB.Store = (() => {
       { name: "الصقور", players: ["", ""] },
       { name: "النشامى", players: ["", ""] }
     ],
-    players: ["", "", ""] // كل لاعب لحاله
+    players: ["", "", ""], // كل لاعب لحاله
+    cardPicks: [[], []]    // وسائل المساعدة اللي اختارها كل فريق
   };
 
   const LIMITS = {
@@ -77,6 +78,10 @@ WB.Store = (() => {
         const names = s.teams.flatMap((t) => t.players.map((p) => String(p || "").trim()).filter(Boolean));
         s.players = names.length ? names : ["", "", ""];
       }
+      // وسائل المساعدة: ٣ من الست لكل فريق (ونشيل أي وسيلة قديمة ما عادت موجودة)
+      const ok = WB.Engine ? WB.Engine.CARD_IDS : null;
+      if (!Array.isArray(s.cardPicks) || s.cardPicks.length !== 2) s.cardPicks = [[], []];
+      s.cardPicks = s.cardPicks.map((l) => (Array.isArray(l) ? l.filter((c) => !ok || ok.includes(c)).slice(0, 3) : []));
       return s;
     },
     saveSetup: (s) => write(SETUP_KEY, s),

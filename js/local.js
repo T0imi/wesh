@@ -193,7 +193,7 @@ WB.Local = (() => {
       <div class="team-card ${UI.teamClass(ti)}">
         <div class="team-head">
           <span class="team-dot"></span>
-          <input type="text" class="team-name-input" data-team-name="${ti}" value="${UI.esc(t.name)}" maxlength="18" aria-label="اسم الفريق" />
+          <input type="text" class="team-name-input" data-team-name="${ti}" value="${UI.esc(t.name)}" maxlength="18" placeholder="اكتب اسم الفريق" aria-label="اسم الفريق" />
           <span class="team-count">${t.players.filter((p) => p.trim()).length} لاعبين</span>
         </div>
         <ul class="players">
@@ -204,6 +204,7 @@ WB.Local = (() => {
             </li>`).join("")}
         </ul>
         <button type="button" class="btn btn-ghost btn-sm" data-add-player="${ti}">${UI.icon("plus")}إضافة لاعب</button>
+        ${UI.cardPicksHTML(ti, setup.cardPicks[ti], true)}
       </div>`).join("");
     UI.$("#helpersGuide").innerHTML = UI.cardsGuideHTML();
     UI.$("#setCards").checked = !!Store.settings.cards;
@@ -278,6 +279,20 @@ WB.Local = (() => {
       renderSetup(`${ti}:${pi + 1}`);
     });
     root.addEventListener("click", (e) => {
+      // اختيار وسائل الفريق (٣ بالكثير)
+      const pick = e.target.closest("[data-pick-card]");
+      if (pick) {
+        const [ti, id] = pick.dataset.pickCard.split(":");
+        const list = setup.cardPicks[+ti];
+        const i = list.indexOf(id);
+        if (i !== -1) list.splice(i, 1);
+        else if (list.length >= Engine.HAND) { UI.toast("٣ وسائل بس لكل فريق، شيلوا وحدة أول"); return; }
+        else list.push(id);
+        Store.saveSetup(setup);
+        renderSetup();
+        Sound.play("tap");
+        return;
+      }
       const add = e.target.closest("[data-add-player]");
       const del = e.target.closest("[data-del-player]");
       if (add) {
@@ -332,7 +347,7 @@ WB.Local = (() => {
       } else {
         const teams = v.teams.map((t) => ({ name: t.name, players: t.players.map((name) => ({ id: Engine.uid(), name })) }));
         s = Engine.create(teams, Store.settings);
-        if (Store.settings.cards) Engine.setupCards(s);
+        if (Store.settings.cards) Engine.setupCards(s, setup.cardPicks);
       }
       word = null;
       Engine.beginTurn(s);

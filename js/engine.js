@@ -86,9 +86,16 @@ WB.Engine = (() => {
   const CARD_SEC = 15;   // عجّلوا
   const MIN_LEFT = 5;    // عجّلوا ما ينزّل الوقت الباقي تحت ٥ ثواني
 
-  /** كل فريق ياخذ الست وسائل */
-  function setupCards(s) {
-    s.cards = { hands: [CARD_IDS.slice(), CARD_IDS.slice()], used: [[], []] };
+  const HAND = 3; // كل فريق يختار ٣ من الست
+
+  /** يجهّز وسائل الفريقين: كل فريق ٣، والناقص يكمل بالقرعة */
+  function setupCards(s, picks = [[], []]) {
+    const hands = [0, 1].map((i) => {
+      const own = [...new Set((picks[i] || []).filter((c) => CARDS[c]))].slice(0, HAND);
+      const rest = shuffle(CARD_IDS.filter((c) => !own.includes(c)));
+      return own.concat(rest.slice(0, HAND - own.length));
+    });
+    s.cards = { hands, used: [[], []] };
     s.turnCards = { played: [], shieldBy: null };
   }
 
@@ -460,5 +467,5 @@ WB.Engine = (() => {
   return { uid, shuffle, create, beginTurn, startTimer, startSteal, explainer, record, next, checkWin, rematch, STEAL_MS, stealSec,
     credit, creditCandidates, creditPending, leaderboard, reassign,
     isSolo, allPlayers, inMatch, createSolo, recordSolo, soloTurnsLeft, soloWinners,
-    CARDS, CARD_IDS, setupCards, cardOn, cardsLeft, cardBlock, playCard, muteTargets, mutedId, wordLevel };
+    CARDS, CARD_IDS, HAND, setupCards, cardOn, cardsLeft, cardBlock, playCard, muteTargets, mutedId, wordLevel };
 })();

@@ -155,6 +155,19 @@ WB.UI = (() => {
     }).join("")}</ul>`;
   }
 
+  /** اختيار ٣ وسائل للفريق (شاشة اللاعبين وغرفة الانتظار) */
+  function cardPicksHTML(ti, picks, editable) {
+    const n = picks.length, H = WB.Engine.HAND;
+    return `
+      <div class="card-picks">
+        <p class="cp-title">⚡ وسائل المساعدة <small>${editable ? `اختاروا ${toArabicDigits(H)} (${toArabicDigits(n)}/${toArabicDigits(H)})` : `${toArabicDigits(n)}/${toArabicDigits(H)}`}</small></p>
+        <div class="cp-list">${WB.Engine.CARD_IDS.map((id) => {
+          const c = cardInfo(id), on = picks.includes(id);
+          return `<button type="button" class="cp ${on ? "on" : ""}" data-pick-card="${ti}:${id}" aria-pressed="${on}" ${editable ? "" : "disabled"}><span>${c.icon}</span>${esc(c.name)}</button>`;
+        }).join("")}</div>
+      </div>`;
+  }
+
   /** نص وسيلة انستخدمت: «🔇 ميوت على فهد · الصقور» */
   function playedLabel(s, c) {
     const info = cardInfo(c.card);
@@ -1017,7 +1030,7 @@ WB.UI = (() => {
     updateBar, renderSteppers, renderCategoryChips, syncSettingsScreen,
     renderTurn, renderReveal, renderPlay, renderResult, renderWin, scoreboardHTML, sortBoard,
     Timer, confirm, notify, toast, sparks, setSkip, setReport, openReport, swapWord, stealOver, soloTimeUp, setMode,
-    cardsGuideHTML, cardFlash, openHelper,
+    cardsGuideHTML, cardPicksHTML, cardFlash, openHelper,
     reportsLeft: () => reportState.left
   };
 })();

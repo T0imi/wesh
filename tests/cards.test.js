@@ -16,15 +16,26 @@ const word = (i) => ({ id: "w" + i, text: "كلمة" + i, catName: "x" });
 function game(target = 10, turn = 0) {
   const s = E.create(teams(), { roundTime: 60, stealTime: 20, target, categories: ["x"] });
   E.setupCards(s);
+  // للاختبار: نعطي الفريقين كل الوسائل عشان نجرّب كل وحدة
+  s.cards.hands = [E.CARD_IDS.slice(), E.CARD_IDS.slice()];
   s.turnTeam = turn;
   E.beginTurn(s);
   return s;
 }
 const A = 0, B = 1;
 
-// كل فريق عنده الست
+// الاختيار: ٣ لكل فريق، والناقص بالقرعة
+let p = E.create(teams(), { roundTime: 60, stealTime: 20, target: 10, categories: ["x"] });
+E.setupCards(p, [["rush", "rush", "bogus"], []]);
+ok(p.cards.hands[A].length === 3 && p.cards.hands[A][0] === "rush" && new Set(p.cards.hands[A]).size === 3, "اختاروا وحدة: الباقي يكمل بالقرعة لين ٣ وبدون تكرار");
+ok(p.cards.hands[B].length === 3, "الفريق اللي ما اختار ياخذ ٣ بالقرعة");
+E.setupCards(p, [["rush", "join", "eyes", "mute"], []]);
+ok(p.cards.hands[A].join() === "rush,join,eyes", "ما ياخذ أكثر من ٣");
+p.turnTeam = A; E.beginTurn(p);
+ok(E.cardBlock(p, A, "double") === "used" || !p.cards.hands[A].includes("double"), "الوسيلة اللي ما اخترتوها ما تقدرون تستخدمونها");
+
 let s = game();
-ok(E.cardsLeft(s, A).length === 6 && E.cardsLeft(s, B).length === 6, "كل فريق عنده ٦ وسائل");
+ok(E.cardsLeft(s, A).length === 6, "(للاختبار) الفريق عنده كل الوسائل");
 
 // متى تنستخدم
 ok(!E.playCard(s, B, "rush"), "عجّلوا ما تنستخدم قبل ما يبدأ الوقت");

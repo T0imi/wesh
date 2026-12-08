@@ -125,7 +125,8 @@ WB.Online = (() => {
       rev: 0,
       teamNames: setup.teams.map((t) => t.name || ""),
       mode: Store.settings.gameMode === "solo" ? "solo" : "teams", // نوع المباراة اللي بتبدأ
-      cardsOn: !!Store.settings.cards, // كروت الفرق
+      cardsOn: !!Store.settings.cards, // وسائل المساعدة
+      cardPicks: [[], []],
       settings: { roundTime: Store.settings.roundTime, stealTime: Store.settings.stealTime, target: Store.settings.target, rounds: Store.settings.rounds, categories: Store.settings.categories.slice() }
     };
   }
@@ -188,7 +189,22 @@ WB.Online = (() => {
 
   function hostAction(from, a) {
     const s = st;
-    if (s && s.phase === "lobby") return;
+    // غرفة الانتظار: أي لاعب يختار وسائل فريقه (٣ بالكثير)
+    if (s && s.phase === "lobby") {
+      if (a.act === "pickCard" && Engine.CARDS[a.card]) {
+        const r = roster.find((x) => x.id === from);
+        const t = r ? r.team : null;
+        if (t !== 0 && t !== 1) return;
+        s.cardPicks = s.cardPicks || [[], []];
+        const list = s.cardPicks[t];
+        const i = list.indexOf(a.card);
+        if (i !== -1) list.splice(i, 1);
+        else if (list.length < Engine.HAND) list.push(a.card);
+        else return;
+        commit();
+      }
+      return;
+    }
     if (!Engine.inMatch(s)) return;
     const isEx = s.explainerId === from;
     const solo = Engine.isSolo(s);
@@ -617,7 +633,7 @@ WB.Online = (() => {
         <div class="team-head">
           <span class="team-dot"></span>
           ${isHost()
-            ? `<input type="text" class="team-name-input" data-lobby-team-name="${i}" value="${UI.esc(st.teamNames[i])}" placeholder="فريق ${i + 1}" maxlength="18" aria-label="اسم الفريق" />`
+            ? `<input type="text" class="team-name-input" data-lobby-team-name="${i}" value="${UI.esc(st.teamNames[i])}" placeholder="اكتب اسم الفريق" maxlength="18" aria-label="اسم الفريق" />`
             : `<h3 style="flex:1">${UI.esc(name)}</h3>`}
           <span class="team-count">${list.length} لاعبين</span>
         </div>
@@ -633,8 +649,9 @@ WB.Online = (() => {
         ${me.team === i
           ? `<button class="btn btn-ghost btn-sm join-team joined" disabled>أنت في هالفريق</button>`
           : `<button class="btn btn-soft btn-sm join-team" data-join-team="${i}">انضم لهالفريق</button>`}
+        ${st.cardsOn ? UI.cardPicksHTML(i, (st.cardPicks || [[], []])[i], me.team === i) : ""}
       </div>`;
-    }).join("") + (st.cardsOn ? `<details class="helpers-info wide"><summary>⚡ وسائل المساعدة شغّالة: وش هي؟</summary><p>كل فريق عنده ٦ وسائل، وكل وسيلة مرة وحدة بالمباراة. وكل فريق يستخدم وسيلة وحدة بالدور.</p>${UI.cardsGuideHTML()}</details>` : "");
+    }).join("") + (st.cardsOn ? `<details class="helpers-info wide"><summary>⚡ وسائل المساعدة شغّالة: وش هي؟</summary><p>كل فريق يختار ٣ وسائل من جوالاته، وكل وسيلة مرة وحدة بالمباراة. وكل فريق يستخدم وسيلة وحدة بالدور.</p>${UI.cardsGuideHTML()}</details>` : "");
     document.body.dataset.cards = st.cardsOn ? "on" : "off";
 
     if (focusTeam !== undefined) {
@@ -878,9 +895,9 @@ WB.Online = (() => {
       if (teams[0].name === teams[1].name) { err.textContent = "خلّ أسماء الفرق مختلفة."; return; }
       if (!st.settings.categories.length) { err.textContent = "اختر فئة وحدة على الأقل."; return; }
       err.textContent = "";
-      const { hostId, rev, settings, cardsOn } = st;
+      const { hostId, rev, settings, cardsOn, cardPicks } = st;
       st = Engine.create(teams, settings);
-      if (cardsOn) Engine.setupCards(st);
+      if (cardsOn) Engine.setupCards(st, cardPicks || [[], []]);
       // history: كلمات انلعبت قبل عند المضيف (أيام ومباريات سابقة)، كل الجوالات تتجنبها
       Object.assign(st, { hostId, rev, gameId: Engine.uid(), history: Words.usedIds().slice(0, 300) });
       Engine.beginTurn(st);
@@ -960,6 +977,7 @@ WB.Online = (() => {
 
     /** كروت الفرق: اختيار كرت في غرفة الانتظار، ولعب كرت قبل الوقت */
     playCard(team, card, target) { act({ act: "card", card, target }); },
+    pickCard(card) { if (st && st.phase === "lobby") act({ act: "pickCard", card }); },
 
     /** المضيف يغيّر نوع المباراة في غرفة الانتظار */
     setMode(mode) {

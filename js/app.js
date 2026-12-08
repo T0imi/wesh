@@ -365,7 +365,13 @@ WB.App = (() => {
       if (jt) Online.joinTeam(Number(jt.dataset.joinTeam));
     });
 
-    // وسائل المساعدة في غرفة الانتظار: المضيف يشغّلها أو يطفيها
+    // وسائل المساعدة في غرفة الانتظار: كل لاعب يختار لفريقه، والمضيف يشغّلها أو يطفيها
+    UI.$("#lobbyTeams").addEventListener("click", (e) => {
+      const pick = e.target.closest("[data-pick-card]");
+      if (!pick || pick.disabled) return;
+      Sound.play("tap");
+      Online.pickCard(pick.dataset.pickCard.split(":")[1]);
+    });
     UI.$("#lobbySettings").addEventListener("change", (e) => {
       if (e.target.matches("[data-lobby-cards]")) Store.set("cards", e.target.checked);
     });
