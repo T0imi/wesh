@@ -289,7 +289,9 @@ WB.Local = (() => {
         else if (list.length >= Engine.HAND) { UI.toast("٣ وسائل بس لكل فريق، شيلوا وحدة أول"); return; }
         else list.push(id);
         Store.saveSetup(setup);
-        renderSetup();
+        // نحدّث صف الوسائل بس (لو نعيد رسم الكل، أسماء اللاعبين ترجع تنبض)
+        const box = pick.closest(".card-picks");
+        if (box) box.outerHTML = UI.cardPicksHTML(+ti, list, true);
         Sound.play("tap");
         return;
       }

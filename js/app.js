@@ -184,6 +184,19 @@ WB.App = (() => {
   }
 
   async function quit(skipConfirm) {
+    // المضيف وسط مباراة من الجوالات: ينهي المباراة والكل يرجع لغرفة الانتظار (الغرفة ما تتسكّر)
+    if (ctrl && ctrl.kind === "online" && ctrl.isHost() && ctrl.inMatchNow()) {
+      if (!skipConfirm) {
+        const ok = await UI.confirm(
+          "تبي تنهي المباراة؟",
+          "بترجعون كلكم لغرفة الانتظار بنفس الفرق، وتقدرون تبدون مباراة جديدة.",
+          "إيه، أنهِها"
+        );
+        if (!ok) return;
+      }
+      ctrl.endMatch();
+      return;
+    }
     if (!skipConfirm && ctrl && ctrl.inGame() && matchRunning()) {
       const online = ctrl.kind === "online";
       const ok = await UI.confirm(

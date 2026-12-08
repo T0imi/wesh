@@ -1267,3 +1267,9 @@ body[data-cards="off"] .card-picks, body[data-cards="off"] .cards-guide-wrap { d
   .screen.active { justify-content: center; padding-bottom: 5vh; }
   .mode-grid { margin: 0; }
 }
+/* غرفة الانتظار تنرسم مع كل تحديث (مثلاً لما أحد يختار وسيلة)، فما نخلي الأسماء تنبض كل مرة */
+#lobbyTeams .player { animation: none; }
+/* اللعبة المثبّتة كتطبيق: بدون تكبير ولا تحديد نص ولا سحب الصفحة كلها */
+html.standalone { touch-action: manipulation; overscroll-behavior: none; }
+html.standalone body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+html.standalone input, html.standalone textarea { -webkit-user-select: text; user-select: text; }

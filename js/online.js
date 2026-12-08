@@ -477,7 +477,10 @@ WB.Online = (() => {
     if (!st || !me) return;
     netBanner();
     if (st.phase === "lobby") {
+      // المضيف أنهى المباراة: الكل يرجع لغرفة الانتظار، ونعلمهم
+      if (lastKey && !isHost()) { UI.toast("المضيف أنهى المباراة، رجعتوا لغرفة الانتظار"); Sound.play("miss"); }
       lastKey = "";
+      UI.Timer.stop();
       renderLobby();
       if (UI.current() !== "settings") UI.show("online");
       return;
@@ -550,7 +553,7 @@ WB.Online = (() => {
       }
       case "win":
         UI.Timer.stop();
-        UI.renderWin({ state: st, canAct: isHost(), canCredit: canCredit(), canFix: canFix() });
+        UI.renderWin({ state: st, canAct: isHost(), canCredit: canCredit(), canFix: canFix(), quitLabel: isHost() ? "رجوع لغرفة الانتظار" : "" });
         UI.show("win");
         break;
     }
@@ -988,6 +991,25 @@ WB.Online = (() => {
     },
     mode: () => (st && st.phase !== "lobby" ? (Engine.isSolo(st) ? "solo" : "teams") : (st && st.mode) || Store.settings.gameMode),
 
+    /** المضيف ينهي المباراة: الكل يرجع لغرفة الانتظار بنفس الفرق والإعدادات، والغرفة تبقى */
+    endMatch() {
+      if (!isHost() || !st || st.phase === "lobby") return false;
+      const lobby = newLobby();
+      lobby.hostId = st.hostId;
+      lobby.rev = st.rev;
+      if (st.teams && !Engine.isSolo(st)) lobby.teamNames = st.teams.map((t) => t.name);
+      lobby.mode = Engine.isSolo(st) ? "solo" : "teams";
+      lobby.settings = Object.assign({}, lobby.settings, st.settings);
+      lobby.cardsOn = !!st.cards || lobby.cardsOn;
+      st = lobby;
+      UI.Timer.stop();
+      sSet(WORD_KEY, null);
+      commit();
+      return true;
+    },
+    isHost: () => isHost(),
+    /** فيه مباراة شغالة (مو غرفة الانتظار)؟ */
+    inMatchNow: () => !!(connected() && st && st.phase !== "lobby"),
     canEditSettings: () => !connected() || isHost(),
     settingsValues: () => (st ? st.settings : null),
     inGame: () => connected() && !!st,

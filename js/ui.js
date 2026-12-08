@@ -803,7 +803,7 @@ WB.UI = (() => {
       ${pending ? creditPickHTML(s, v.canCredit, true) : boardHTML(s)}
       <div class="actions">
         ${v.canAct ? `<button class="btn btn-primary btn-xl" data-action="rematch">مباراة ثانية بنفس اللاعبين</button>` : `<p class="muted center">المضيف يقدر يبدأ مباراة ثانية</p>`}
-        <button class="btn btn-ghost" data-action="quit-now">${icon("home")}القائمة الرئيسية</button>
+        <button class="btn btn-ghost" data-action="quit-now">${icon("home")}${v.quitLabel || "القائمة الرئيسية"}</button>
       </div>`;
     const key = `${s.gameId || ""}:${s.round}:solo`;
     if (!pending && key !== confettiKey) { confettiKey = key; confetti(0); }
@@ -824,7 +824,7 @@ WB.UI = (() => {
       ${pending ? creditPickHTML(s, v.canCredit, true) : boardHTML(s)}
       <div class="actions">
         ${v.canAct ? `<button class="btn btn-primary btn-xl" data-action="rematch">مباراة ثانية بنفس الفرق</button>` : `<p class="muted center">المضيف يقدر يبدأ مباراة ثانية</p>`}
-        <button class="btn btn-ghost" data-action="quit-now">${icon("home")}القائمة الرئيسية</button>
+        <button class="btn btn-ghost" data-action="quit-now">${icon("home")}${v.quitLabel || "القائمة الرئيسية"}</button>
       </div>`;
     // الاحتفال مرة وحدة لكل فوز، حتى لو انرسمت الشاشة من جديد (بعد اختيار مين جابها مثلاً)
     const key = `${s.gameId || ""}:${s.round}:${w}`;

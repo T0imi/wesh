@@ -10,6 +10,26 @@ WB.Install = (() => {
   const installed = () =>
     window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
 
+  /* اللعبة المثبّتة تتصرّف مثل التطبيق: ما ينفع تكبير الصفحة بالإصبعين ولا بالضغط مرتين،
+     ولا يطلع تحديد النص والقائمة لما تضغط مطوّل (الخانات اللي تنكتب تبقى عادي) */
+  function appFeel() {
+    if (!installed()) return;
+    document.documentElement.classList.add("standalone");
+    const vp = document.querySelector('meta[name="viewport"]');
+    if (vp && !/user-scalable/.test(vp.content)) vp.content += ", maximum-scale=1, user-scalable=no";
+    // آيفون: يتجاهل user-scalable، فنوقف حركة التكبير بنفسنا
+    ["gesturestart", "gesturechange", "gestureend"].forEach((t) => document.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
+    document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+    // الضغط مرتين ما يكبّر: يتكفّل فيه touch-action: manipulation في style.css
+    // (ما نلغي الضغطة بنفسنا، عشان الأزرار تشتغل لو انضغطت بسرعة ورا بعض)
+    // الكمبيوتر: Ctrl + العجلة أو Ctrl + أو - ما يكبّر
+    document.addEventListener("wheel", (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && ["+", "-", "=", "0"].includes(e.key)) e.preventDefault();
+    });
+  }
+  appFeel();
+
   function platform() {
     const ua = navigator.userAgent || "";
     if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "ios";
