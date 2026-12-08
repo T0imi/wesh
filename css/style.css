@@ -1248,3 +1248,6 @@ body[data-cards="off"] .card-picks, body[data-cards="off"] .cards-guide-wrap { d
 .hs-targets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .hs-targets button { min-height: 46px; border-radius: 13px; border: 1.5px solid var(--line); background: var(--bg-2); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
 .hs-targets button[aria-pressed="true"] { border-color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, var(--bg-2)); }
+
+.helpers-info { min-width: 0; max-width: 100%; }
+.helpers-info p, .cards-guide li { white-space: normal; overflow-wrap: anywhere; }

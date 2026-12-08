@@ -145,7 +145,7 @@ WB.UI = (() => {
 
   /* ===== وسائل المساعدة (مود الفرق) ===== */
   const cardInfo = (id) => WB.Engine.CARDS[id] || { name: id, icon: "⚡", desc: "" };
-  const WHEN = { before: "قبل الدور", word: "قبل الدور", play: "وسط الدور" };
+  const WHEN = { before: "قبل الجولة", word: "قبل الجولة", play: "وسط الجولة" };
 
   /** شرح مختصر لكل وسيلة (الإعداد وطريقة اللعب) */
   function cardsGuideHTML() {
