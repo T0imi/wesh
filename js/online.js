@@ -600,7 +600,13 @@ WB.Online = (() => {
     // نحافظ على مكان الكتابة إذا كان المضيف يعدّل اسم فريق
     const ae = document.activeElement;
     const focusTeam = ae && ae.dataset ? ae.dataset.lobbyTeamName : undefined;
-    const sel = focusTeam !== undefined ? [ae.selectionStart, ae.selectionEnd] : null;
+    // ونحافظ على اسمك وأنت تكتبه (لو انرسمت الغرفة لأن أحد دخل)
+    const typingName = ae && ae.dataset && ae.dataset.lobbyMyName !== undefined ? ae.value : null;
+    const sel = focusTeam !== undefined || typingName !== null ? [ae.selectionStart, ae.selectionEnd] : null;
+    // اسمك تقدر تغيّره من هنا (يتغيّر عند الكل لما تضغط Enter أو تطلع من الخانة)
+    const nameCell = (p) => p.id === me.id
+      ? `<input type="text" class="my-name-input" data-lobby-my-name value="${UI.esc(p.name)}" maxlength="16" aria-label="غيّر اسمك" enterkeyhint="done" />`
+      : `<span class="name">${UI.esc(p.name)}</span>`;
 
     // نوع المباراة: المضيف يختار، والباقين يشوفون اختياره
     const solo = soloRoom();
@@ -621,7 +627,7 @@ WB.Online = (() => {
         <ul class="players">
           ${roster.map((p) => `
             <li class="player${p.away ? " offline" : ""}">
-              <span class="name">${UI.esc(p.name)}</span>
+              ${nameCell(p)}
               ${p.away ? `<span class="tag away">انقطع…</span>` : ""}
               ${p.host ? `<span class="tag host">${UI.icon("crown")}المضيف</span>` : ""}
               ${p.id === me.id ? `<span class="tag me">أنت</span>` : ""}
@@ -643,7 +649,7 @@ WB.Online = (() => {
         <ul class="players">
           ${list.map((p) => `
             <li class="player${p.away ? " offline" : ""}">
-              <span class="name">${UI.esc(p.name)}</span>
+              ${nameCell(p)}
               ${p.away ? `<span class="tag away">انقطع…</span>` : ""}
               ${p.host ? `<span class="tag host">${UI.icon("crown")}المضيف</span>` : ""}
               ${p.id === me.id ? `<span class="tag me">أنت</span>` : ""}
@@ -660,6 +666,10 @@ WB.Online = (() => {
     if (focusTeam !== undefined) {
       const el = UI.$(`[data-lobby-team-name="${focusTeam}"]`);
       if (el) { el.focus(); try { el.setSelectionRange(sel[0], sel[1]); } catch { /* تجاهل */ } }
+    }
+    if (typingName !== null) {
+      const el = UI.$("[data-lobby-my-name]");
+      if (el) { el.value = typingName; el.focus(); try { el.setSelectionRange(sel[0], sel[1]); } catch { /* تجاهل */ } }
     }
 
     const panel = UI.$("#lobbySettings");
@@ -857,6 +867,19 @@ WB.Online = (() => {
       if (!r) return false;
       showEntry();
       await startJoin(r.code, r.name, r.team, r.host);
+      return true;
+    },
+
+    /** اللاعب يغيّر اسمه وهو في غرفة الانتظار: يتغيّر عند الكل على طول */
+    rename(value) {
+      if (!tx || !st || st.phase !== "lobby") return false;
+      const name = String(value || "").trim().slice(0, 16);
+      if (!name || name === me.name) return false;
+      me.name = name;
+      Store.write("wb.onlineName", name);
+      saveRoom();
+      tx.track(me);
+      UI.toast(`صار اسمك: ${name}`);
       return true;
     },
 

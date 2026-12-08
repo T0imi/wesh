@@ -385,6 +385,13 @@ WB.App = (() => {
       Sound.play("tap");
       Online.pickCard(pick.dataset.pickCard.split(":")[1]);
     });
+    // اسمك في غرفة الانتظار: يتغيّر لما تضغط Enter أو تطلع من الخانة
+    UI.$("#lobbyTeams").addEventListener("change", (e) => {
+      if (e.target.matches("[data-lobby-my-name]")) Online.rename(e.target.value);
+    });
+    UI.$("#lobbyTeams").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && e.target.matches("[data-lobby-my-name]")) { e.preventDefault(); e.target.blur(); }
+    });
     UI.$("#lobbySettings").addEventListener("change", (e) => {
       if (e.target.matches("[data-lobby-cards]")) Store.set("cards", e.target.checked);
     });
