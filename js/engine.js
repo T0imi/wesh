@@ -66,51 +66,52 @@ WB.Engine = (() => {
     }
     s.explainerId = pickExplainer(s.teams[s.turnTeam]);
     s.phase = "turn";
-    s.turnCards = s.cards ? { played: [], locked: false } : null; // الكروت اللي انلعبت هالدور
+    s.turnCards = s.cards ? { played: [], shieldBy: null } : null; // وسائل المساعدة اللي انستخدمت هالدور
   }
 
-  /* ================= كروت الفرق =================
-     كل فريق يختار ٣ كروت قبل المباراة، وكل كرت ينلعب مرة وحدة.
-     الكروت تنلعب قبل ما يبدأ الوقت، وكل فريق له كرت واحد بالدور.
-     kind: attack = على الخصم في دوره، self = لفريقك في دورك، any = أي دور */
+  /* ================= وسائل المساعدة (مود الفرق) =================
+     كل فريق عنده الست، وكل وسيلة تنستخدم مرة وحدة بالمباراة،
+     وكل فريق يستخدم وسيلة وحدة بس بالدور.
+     who: attack = على الخصم في دوره، self = لفريقك في دورك، any = أي دور
+     when: before = قبل ما يبدأ الوقت، word = قبل ما تطلع الكلمة، play = وقت الشرح */
   const CARDS = {
-    mute:   { name: "ميوت",    icon: "🔇", kind: "attack", desc: "لاعب من الخصم ما يحق له يخمّن هالدور" },
-    join:   { name: "دخّلونا", icon: "👀", kind: "attack", desc: "فريقك يخمّن مع الخصم من أول وقتهم، والنقطة لفريق اللي يجيبها" },
-    rush:   { name: "عجّلوا",  icon: "⏳", kind: "attack", desc: "تنقص ١٥ ثانية من وقت الخصم" },
-    eyes:   { name: "غمّض",    icon: "🙈", kind: "attack", desc: "شارح الخصم يشرح وهو مغمّض عيونه" },
-    double: { name: "دبل",     icon: "✌️", kind: "self",   desc: "الكلمة بنقطتين لأي فريق ياخذها" },
-    extend: { name: "تمديد",   icon: "⏱️", kind: "self",   desc: "تزيد ١٥ ثانية على وقت فريقك" },
-    shield: { name: "حصانة",   icon: "🛡️", kind: "any",    desc: "بعدها محد يقدر يلعب أي كرت هالدور" }
+    rush:   { name: "عجّلوا", icon: "⏳", who: "attack", when: "play",   desc: "تنقص ١٥ ثانية من وقت الخصم" },
+    join:   { name: "دخّلونا", icon: "👀", who: "attack", when: "play",   desc: "تخمّنون معهم، واللي يجيبها أول ياخذ النقطة لفريقه" },
+    eyes:   { name: "غمّض",   icon: "🙈", who: "attack", when: "before", desc: "شارحهم يشرح وهو مغمّض عيونه" },
+    mute:   { name: "ميوت",   icon: "🔇", who: "attack", when: "before", desc: "تختارون لاعب منهم ما يخمّن هالدور" },
+    shield: { name: "حصانة",  icon: "🛡️", who: "any",    when: "before", desc: "الفريق الثاني ما يقدر يستخدم أي وسيلة هالدور" },
+    double: { name: "دبلها",  icon: "✌️", who: "self",   when: "word",   desc: "الكلمة بنقطتين لأي فريق يجيبها، بس تجيكم كلمة صعبة" }
   };
   const CARD_IDS = Object.keys(CARDS);
-  const HAND = 3;
-  const CARD_SEC = 15;
+  const CARD_SEC = 15;   // عجّلوا
+  const MIN_LEFT = 5;    // عجّلوا ما ينزّل الوقت الباقي تحت ٥ ثواني
 
-  /** يجهّز كروت الفريقين: الناقص يكمل بالقرعة لين ٣ */
-  function setupCards(s, picks = [[], []]) {
-    const hands = [0, 1].map((i) => {
-      const own = [...new Set((picks[i] || []).filter((c) => CARDS[c]))].slice(0, HAND);
-      const rest = shuffle(CARD_IDS.filter((c) => !own.includes(c)));
-      return own.concat(rest.slice(0, HAND - own.length));
-    });
-    s.cards = { hands, used: [[], []] };
-    s.turnCards = { played: [], locked: false };
+  /** كل فريق ياخذ الست وسائل */
+  function setupCards(s) {
+    s.cards = { hands: [CARD_IDS.slice(), CARD_IDS.slice()], used: [[], []] };
+    s.turnCards = { played: [], shieldBy: null };
   }
 
   const cardOn = (s, id) => (s.turnCards && s.turnCards.played.find((c) => c.card === id)) || null;
   const cardsLeft = (s, team) => (s.cards ? s.cards.hands[team].filter((c) => !s.cards.used[team].includes(c)) : []);
+  /** الوسيلة تنفع بالمرحلة الحالية؟ */
+  const rightTime = (s, card) => {
+    const w = CARDS[card].when;
+    return w === "play" ? s.phase === "play" : w === "word" ? s.phase === "turn" : s.phase === "turn" || s.phase === "reveal";
+  };
 
-  /** هل يقدر الفريق يلعب هالكرت الحين؟ يرجّع سبب المنع، أو "" إذا يقدر */
+  /** هل يقدر الفريق يستخدم الوسيلة الحين؟ يرجّع سبب المنع، أو "" إذا يقدر */
   function cardBlock(s, team, card, target) {
     if (!s.cards || isSolo(s) || !CARDS[card] || (team !== 0 && team !== 1)) return "no";
-    if (s.phase !== "turn" && s.phase !== "reveal") return "late";
     const tc = s.turnCards;
-    if (!tc || tc.locked) return "locked";
+    if (!tc) return "no";
+    if (!rightTime(s, card)) return "time";
+    if (tc.shieldBy !== null && tc.shieldBy !== undefined && tc.shieldBy !== team) return "shield";
     if (tc.played.some((c) => c.team === team)) return "played";
     if (!cardsLeft(s, team).includes(card)) return "used";
-    const kind = CARDS[card].kind;
-    if (kind === "attack" && team === s.turnTeam) return "kind";
-    if (kind === "self" && team !== s.turnTeam) return "kind";
+    const who = CARDS[card].who;
+    if (who === "attack" && team === s.turnTeam) return "who";
+    if (who === "self" && team !== s.turnTeam) return "who";
     if (card === "mute" && !muteTargets(s).some((p) => p.id === target)) return "target";
     return "";
   }
@@ -118,13 +119,18 @@ WB.Engine = (() => {
   /** ميوت: اللاعبين اللي ممكن يتسكّتون (فريق الدور ما عدا الشارح) */
   const muteTargets = (s) => s.teams[s.turnTeam].players.filter((p) => p.id !== s.explainerId && !p.off);
 
-  function playCard(s, team, card, target) {
+  function playCard(s, team, card, target, now = Date.now()) {
     if (cardBlock(s, team, card, target)) return false;
     s.turnCards.played.push({ card, team, target: card === "mute" ? target : undefined });
     s.cards.used[team].push(card);
-    if (card === "shield") s.turnCards.locked = true;
+    if (card === "shield") s.turnCards.shieldBy = team;
+    // عجّلوا: ينقص الوقت الباقي على طول
+    if (card === "rush" && s.endsAt) s.endsAt = Math.max(now + MIN_LEFT * 1000, s.endsAt - CARD_SEC * 1000);
     return true;
   }
+
+  /** دبلها: الكلمة تطلع من المستوى الصعب */
+  const wordLevel = (s) => (cardOn(s, "double") ? "hard" : null);
 
   const mutedId = (s) => { const c = cardOn(s, "mute"); return c ? c.target : null; };
 
@@ -260,11 +266,7 @@ WB.Engine = (() => {
   function startTimer(s, now = Date.now()) {
     s.phase = "play";
     s.timeUp = false;
-    // تمديد +١٥ ثانية، عجّلوا −١٥ ثانية (ويبقى ١٥ ثانية على الأقل)
-    let sec = s.settings.roundTime;
-    if (cardOn(s, "extend")) sec += CARD_SEC;
-    if (cardOn(s, "rush")) sec = Math.max(CARD_SEC, sec - CARD_SEC);
-    s.timerTotal = sec * 1000;
+    s.timerTotal = s.settings.roundTime * 1000;
     s.endsAt = now + s.timerTotal;
   }
 
@@ -458,5 +460,5 @@ WB.Engine = (() => {
   return { uid, shuffle, create, beginTurn, startTimer, startSteal, explainer, record, next, checkWin, rematch, STEAL_MS, stealSec,
     credit, creditCandidates, creditPending, leaderboard, reassign,
     isSolo, allPlayers, inMatch, createSolo, recordSolo, soloTurnsLeft, soloWinners,
-    CARDS, CARD_IDS, HAND, setupCards, cardOn, cardsLeft, cardBlock, playCard, muteTargets, mutedId };
+    CARDS, CARD_IDS, setupCards, cardOn, cardsLeft, cardBlock, playCard, muteTargets, mutedId, wordLevel };
 })();

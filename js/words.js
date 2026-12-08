@@ -260,12 +260,14 @@ WB.Words = (() => {
       - ما تتكرر أي كلمة لين تخلص كل كلمات البنك (بعدها نبدأ دورة جديدة).
       - التنويع: فئة عشوائية من الفئات اللي باقي فيها كلمات، ثم مستوى، ثم كلمة.
       exclude: كلمات ممنوعة بهالمباراة (معرّفات أو بصمات): اللي انلعبت، واللي انشافت وانقطع صاحبها. */
-  function pick(categoryIds, exclude = []) {
+  /** level (اختياري): "hard" مثلاً لوسيلة «دبلها»، والكلمة تطلع من هالمستوى بس */
+  function pick(categoryIds, exclude = [], level = null) {
     // الكلمات اللي بلّغ عنها هالجهاز ما تطلع أبداً
     const hidden = new Set(WB.Reports ? WB.Reports.hiddenIds() : []);
     const cats = WB.CATEGORIES.filter((c) => categoryIds.includes(c.id));
+    const levels = level && LEVEL_IDS.includes(level) ? [level] : LEVEL_IDS;
     const pool = [];
-    (cats.length ? cats : WB.CATEGORIES).forEach((c) => LEVEL_IDS.forEach((lv) => (c[lv] || []).forEach((_, i) => {
+    (cats.length ? cats : WB.CATEGORIES).forEach((c) => levels.forEach((lv) => (c[lv] || []).forEach((_, i) => {
       const id = `${c.id}:${lv}:${i}`;
       if (!hidden.has(id)) pool.push(id);
     })));
@@ -286,8 +288,8 @@ WB.Words = (() => {
     const catOf = (id) => id.slice(0, id.indexOf(":"));
     const cat = rand([...new Set(left.map(catOf))]);
     const inCat = left.filter((id) => catOf(id) === cat);
-    const level = rand([...new Set(inCat.map((id) => id.split(":")[1]))]);
-    return byId.get(rand(inCat.filter((id) => id.split(":")[1] === level)));
+    const lv = rand([...new Set(inCat.map((id) => id.split(":")[1]))]);
+    return byId.get(rand(inCat.filter((id) => id.split(":")[1] === lv)));
   }
 
   function markUsed(id) { markUsedMany([id]); }

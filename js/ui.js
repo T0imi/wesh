@@ -143,87 +143,122 @@ WB.UI = (() => {
     rollExplainer(s, team, name);
   }
 
-  /* ===== كروت الفرق ===== */
+  /* ===== وسائل المساعدة (مود الفرق) ===== */
   const cardInfo = (id) => WB.Engine.CARDS[id] || { name: id, icon: "⚡", desc: "" };
+  const WHEN = { before: "قبل الدور", word: "قبل الدور", play: "وسط الدور" };
 
-  /** اختيار ٣ كروت للفريق (شاشة اللاعبين وغرفة الانتظار) */
-  function cardPicksHTML(ti, picks, editable) {
-    const n = picks.length;
-    return `
-      <div class="card-picks">
-        <p class="cp-title">⚡ كروت الفريق <small>${editable ? `اختاروا ٣ (${toArabicDigits(n)}/٣)` : `${toArabicDigits(n)}/٣`}</small></p>
-        <div class="cp-list">${WB.Engine.CARD_IDS.map((id) => {
-          const c = cardInfo(id), on = picks.includes(id);
-          return `<button type="button" class="cp ${on ? "on" : ""}" data-pick-card="${ti}:${id}" aria-pressed="${on}" title="${esc(c.desc)}" ${editable ? "" : "disabled"}><span>${c.icon}</span>${esc(c.name)}</button>`;
-        }).join("")}</div>
-        ${editable ? `<p class="cp-hint">لو ما كمّلتوا ٣، الباقي يكمل بالقرعة.</p>` : ""}
-      </div>`;
-  }
-
-  /** وصف الكروت (يطلع تحت الاختيار) */
+  /** شرح مختصر لكل وسيلة (الإعداد وطريقة اللعب) */
   function cardsGuideHTML() {
     return `<ul class="cards-guide">${WB.Engine.CARD_IDS.map((id) => {
       const c = cardInfo(id);
-      return `<li><b>${c.icon} ${esc(c.name)}</b> ${esc(c.desc)}</li>`;
+      return `<li><span class="cg-ic">${c.icon}</span><span><b>${esc(c.name)}</b> ${esc(c.desc)} <small>· ${WHEN[c.when]}</small></span></li>`;
     }).join("")}</ul>`;
   }
 
-  const teamOf = (s, id) => s.teams.findIndex((t) => t.players.some((p) => p.id === id));
-  /** نص كرت انلعب: «🔇 ميوت على فهد · الصقور» */
+  /** نص وسيلة انستخدمت: «🔇 ميوت على فهد · الصقور» */
   function playedLabel(s, c) {
     const info = cardInfo(c.card);
     const target = c.card === "mute" && c.target ? ` على ${esc(playerName(s, c.target))}` : "";
     return `${info.icon} ${esc(info.name)}${target} <small>· ${esc(s.teams[c.team].name)}</small>`;
   }
 
-  /** لوحة الكروت في شاشة الدور. teams = الفرق اللي يقدر هالجهاز يلعب لها */
-  function cardsPanelHTML(s, teams) {
-    if (!s.cards || !s.turnCards) return "";
-    const E = WB.Engine, tc = s.turnCards;
-    const played = tc.played.map((c) => `<span class="cp-played ${teamClass(c.team)}">${playedLabel(s, c)}</span>`).join("");
-    let html = played ? `<div class="cp-played-list">${played}</div>` : "";
-    if (tc.locked) return `<div class="cards-panel">${html}<p class="cp-note">🛡️ حصانة: محد يقدر يلعب كرت هالدور</p></div>`;
-    const parts = teams.map((t) => {
-      if (tc.played.some((c) => c.team === t)) return "";
-      const usable = E.cardsLeft(s, t).filter((id) => {
-        const k = E.CARDS[id].kind;
-        return k === "any" || (k === "attack" ? t !== s.turnTeam : t === s.turnTeam);
-      });
-      if (!usable.length) return "";
-      const targets = E.muteTargets(s);
-      return `
-        <div class="cards-team ${teamClass(t)}">
-          <p class="cp-title">⚡ كروت ${esc(s.teams[t].name)} <small>${t === s.turnTeam ? "لدوركم" : "على الخصم"}</small></p>
-          <div class="cp-list">${usable.map((id) => {
-            const c = cardInfo(id);
-            return id === "mute"
-              ? `<button type="button" class="cp" data-mute-open="${t}" title="${esc(c.desc)}" ${targets.length ? "" : "disabled"}><span>${c.icon}</span>${esc(c.name)}</button>`
-              : `<button type="button" class="cp" data-card="${id}" data-card-team="${t}" title="${esc(c.desc)}"><span>${c.icon}</span>${esc(c.name)}</button>`;
-          }).join("")}</div>
-          ${usable.includes("mute") ? `
-          <div class="mute-pick" data-mute-for="${t}" hidden>
-            <p>مين تسكّتون؟ 🔇</p>
-            <div class="cp-list">${targets.map((p) => `<button type="button" class="cp" data-card="mute" data-card-team="${t}" data-card-target="${esc(p.id)}">${esc(p.name)}</button>`).join("")}</div>
-          </div>` : ""}
-        </div>`;
-    }).join("");
-    if (!html && !parts.trim()) return "";
-    return `<div class="cards-panel">${html}${parts}<p class="cp-hint">الكروت تنلعب قبل ما يبدأ الوقت، وكل فريق له كرت واحد بالدور.</p></div>`;
+  /** الوسائل اللي يقدر الفريق يستخدمها الحين */
+  function usableNow(s, t) {
+    const E = WB.Engine;
+    return E.cardsLeft(s, t).filter((id) => {
+      const target = id === "mute" ? (E.muteTargets(s)[0] || {}).id : undefined;
+      return !E.cardBlock(s, t, id, target);
+    });
   }
 
-  /** أثر الكروت أثناء الشرح (يطلع فوق المؤقت للكل) */
+  let helperState = null; // آخر حالة انرسمت (للورقة اللي تطلع لما تضغط وسيلة)
+
+  /** صف أزرار الوسائل لكل فريق يقدر هالجهاز يلعب له */
+  function helpersRows(s, teams) {
+    return teams.map((t) => {
+      const list = usableNow(s, t);
+      if (!list.length) return "";
+      return `
+        <div class="hb ${teamClass(t)}">
+          <span class="hb-t">⚡ ${esc(s.teams[t].name)}</span>
+          <div class="hb-list">${list.map((id) => {
+            const c = cardInfo(id);
+            return `<button type="button" class="hb-btn" data-help="${id}" data-help-team="${t}"><span>${c.icon}</span>${esc(c.name)}</button>`;
+          }).join("")}</div>
+        </div>`;
+    }).join("");
+  }
+
+  const playedChips = (s) => s.turnCards.played.map((c) => `<span class="cp-played ${teamClass(c.team)}">${playedLabel(s, c)}</span>`).join("");
+
+  /** شاشة الدور: الوسائل اللي تنستخدم قبل ما يبدأ الوقت */
+  function cardsPanelHTML(s, teams) {
+    if (!s.cards || !s.turnCards) return "";
+    helperState = s;
+    const chips = playedChips(s);
+    const rows = helpersRows(s, teams);
+    const sb = s.turnCards.shieldBy;
+    const shieldNote = sb === 0 || sb === 1 ? `<p class="cp-note">🛡️ فريق ${esc(s.teams[1 - sb].name)} ما يقدر يستخدم وسيلة هالدور</p>` : "";
+    if (!chips && !rows && !shieldNote) return "";
+    return `<div class="cards-panel">
+      ${chips ? `<div class="cp-played-list">${chips}</div>` : ""}${shieldNote}${rows}
+      ${rows ? `<p class="cp-hint">اضغط أي وسيلة تشوف وش تسوي قبل ما تستخدمها.</p>` : ""}
+    </div>`;
+  }
+
+  /** شاشة الشرح: الوسائل اللي انستخدمت، وأزرار «عجّلوا» و«دخّلونا» للخصم */
   function renderCardFx(s, v) {
     const el = $("#cardFx");
     const tc = s.turnCards;
-    if (!s.cards || !tc || !tc.played.length) { el.hidden = true; el.innerHTML = ""; return; }
-    const chips = tc.played.map((c) => `<span class="cp-played ${teamClass(c.team)}">${playedLabel(s, c)}</span>`).join("");
-    const amMuted = v.meId && WB.Engine.mutedId(s) === v.meId;
-    const eyes = WB.Engine.cardOn(s, "eyes");
+    if (!s.cards || !tc) { el.hidden = true; el.innerHTML = ""; return; }
+    helperState = s;
+    const teams = v.myTeam === 0 || v.myTeam === 1 ? [v.myTeam] : [0, 1];
+    const E = WB.Engine;
+    const amMuted = v.meId && E.mutedId(s) === v.meId;
+    const eyes = E.cardOn(s, "eyes");
+    const join = E.cardOn(s, "join");
+    const iJoin = join && (v.myTeam === join.team);
+    const chips = playedChips(s);
+    const rows = helpersRows(s, teams);
     el.innerHTML = `
       ${v.word && eyes ? `<p class="cp-big">🙈 غمّض عيونك واشرح!</p>` : ""}
       ${amMuted ? `<p class="cp-big">🔇 أنت ميوت هالدور، لا تخمّن!</p>` : ""}
-      <div class="cp-played-list">${chips}</div>`;
-    el.hidden = false;
+      ${iJoin ? `<p class="cp-big">👀 خمّنوا معهم! اللي يجيبها أول ياخذ النقطة</p>` : ""}
+      ${chips ? `<div class="cp-played-list">${chips}</div>` : ""}
+      ${rows}`;
+    el.hidden = !el.textContent.trim() && !rows;
+  }
+
+  /** ورقة الوسيلة: شرحها وزر «استخدمها» (وميوت تختار فيها اللاعب) */
+  function openHelper(team, id, onUse) {
+    const s = helperState;
+    if (!s) return;
+    const c = cardInfo(id);
+    const targets = id === "mute" ? WB.Engine.muteTargets(s) : [];
+    let box = $("#helperSheet");
+    if (!box) { box = document.createElement("div"); box.id = "helperSheet"; box.className = "hs-bg"; document.body.appendChild(box); }
+    box.innerHTML = `
+      <div class="hs" role="dialog" aria-modal="true" aria-labelledby="hsTitle">
+        <div class="hs-ic">${c.icon}</div>
+        <h3 id="hsTitle">${esc(c.name)}</h3>
+        <p>${esc(c.desc)}</p>
+        ${targets.length ? `<p class="hs-q">مين تسكّتون؟</p><div class="hs-targets">${targets.map((p) => `<button type="button" data-hs-target="${esc(p.id)}">${esc(p.name)}</button>`).join("")}</div>` : ""}
+        <button type="button" class="btn btn-primary" data-hs-use ${id === "mute" ? "disabled" : ""}>استخدم ${esc(c.name)}</button>
+        <button type="button" class="btn btn-ghost" data-hs-close>رجوع</button>
+      </div>`;
+    box.hidden = false;
+    let target;
+    box.onclick = (e) => {
+      const tg = e.target.closest("[data-hs-target]");
+      if (tg) {
+        target = tg.dataset.hsTarget;
+        box.querySelectorAll("[data-hs-target]").forEach((b) => b.setAttribute("aria-pressed", String(b === tg)));
+        box.querySelector("[data-hs-use]").disabled = false;
+        return;
+      }
+      if (e.target === box || e.target.closest("[data-hs-close]")) { box.hidden = true; return; }
+      if (e.target.closest("[data-hs-use]")) { box.hidden = true; onUse(target); }
+    };
   }
 
   /** الكرت ينلعب: يطلع كبير على الشاشة للكل */
@@ -982,7 +1017,7 @@ WB.UI = (() => {
     updateBar, renderSteppers, renderCategoryChips, syncSettingsScreen,
     renderTurn, renderReveal, renderPlay, renderResult, renderWin, scoreboardHTML, sortBoard,
     Timer, confirm, notify, toast, sparks, setSkip, setReport, openReport, swapWord, stealOver, soloTimeUp, setMode,
-    cardPicksHTML, cardsGuideHTML, cardFlash,
+    cardsGuideHTML, cardFlash, openHelper,
     reportsLeft: () => reportState.left
   };
 })();

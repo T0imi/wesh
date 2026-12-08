@@ -25,8 +25,7 @@ WB.Store = (() => {
       { name: "الصقور", players: ["", ""] },
       { name: "النشامى", players: ["", ""] }
     ],
-    players: ["", "", ""], // كل لاعب لحاله
-    cardPicks: [[], []]    // الكروت اللي اختارها كل فريق
+    players: ["", "", ""] // كل لاعب لحاله
   };
 
   const LIMITS = {
@@ -78,7 +77,6 @@ WB.Store = (() => {
         const names = s.teams.flatMap((t) => t.players.map((p) => String(p || "").trim()).filter(Boolean));
         s.players = names.length ? names : ["", "", ""];
       }
-      if (!Array.isArray(s.cardPicks) || s.cardPicks.length !== 2) s.cardPicks = [[], []];
       return s;
     },
     saveSetup: (s) => write(SETUP_KEY, s),

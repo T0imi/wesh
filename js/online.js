@@ -126,7 +126,6 @@ WB.Online = (() => {
       teamNames: setup.teams.map((t) => t.name || ""),
       mode: Store.settings.gameMode === "solo" ? "solo" : "teams", // نوع المباراة اللي بتبدأ
       cardsOn: !!Store.settings.cards, // كروت الفرق
-      cardPicks: [[], []],
       settings: { roundTime: Store.settings.roundTime, stealTime: Store.settings.stealTime, target: Store.settings.target, rounds: Store.settings.rounds, categories: Store.settings.categories.slice() }
     };
   }
@@ -189,28 +188,13 @@ WB.Online = (() => {
 
   function hostAction(from, a) {
     const s = st;
-    // غرفة الانتظار: أي لاعب يختار كروت فريقه (٣ بالكثير)
-    if (s && s.phase === "lobby") {
-      if (a.act === "pickCard" && Engine.CARDS[a.card]) {
-        const r = roster.find((x) => x.id === from);
-        const t = r ? r.team : null;
-        if (t !== 0 && t !== 1) return;
-        s.cardPicks = s.cardPicks || [[], []];
-        const list = s.cardPicks[t];
-        const i = list.indexOf(a.card);
-        if (i !== -1) list.splice(i, 1);
-        else if (list.length < Engine.HAND) list.push(a.card);
-        else return;
-        commit();
-      }
-      return;
-    }
+    if (s && s.phase === "lobby") return;
     if (!Engine.inMatch(s)) return;
     const isEx = s.explainerId === from;
     const solo = Engine.isSolo(s);
     switch (a.act) {
       case "card": {
-        // كرت قبل ما يبدأ الوقت: اللاعب يلعب لفريقه بس
+        // وسيلة مساعدة: اللاعب يستخدمها لفريقه بس (والمحرّك يتأكد من التوقيت)
         const t = solo ? -1 : s.teams.findIndex((tm) => tm.players.some((p) => p.id === from));
         if (t !== -1 && Engine.playCard(s, t, String(a.card || ""), a.target == null ? undefined : String(a.target))) commit();
         break;
@@ -427,7 +411,7 @@ WB.Online = (() => {
     const key = `${code}:${st.gameId}:${st.round}`;
     const saved = sGet(WORD_KEY);
     if (saved && saved.key === key) return saved.word;
-    const w = Words.pick(st.settings.categories, banned());
+    const w = Words.pick(st.settings.categories, banned(), Engine.wordLevel(st)); // دبلها: كلمة صعبة
     Words.markUsed(w.id);
     sSet(WORD_KEY, { key, word: w, skipped: false });
     burn(w);
@@ -649,9 +633,8 @@ WB.Online = (() => {
         ${me.team === i
           ? `<button class="btn btn-ghost btn-sm join-team joined" disabled>أنت في هالفريق</button>`
           : `<button class="btn btn-soft btn-sm join-team" data-join-team="${i}">انضم لهالفريق</button>`}
-        ${st.cardsOn ? UI.cardPicksHTML(i, (st.cardPicks || [[], []])[i], me.team === i) : ""}
       </div>`;
-    }).join("") + (st.cardsOn ? `<div class="cards-guide-wrap"><p class="cp-title">⚡ وش يسوي كل كرت؟ <small>كل فريق يختار كروته</small></p>${UI.cardsGuideHTML()}</div>` : "");
+    }).join("") + (st.cardsOn ? `<details class="helpers-info wide"><summary>⚡ وسائل المساعدة شغّالة: وش هي؟</summary><p>كل فريق عنده ٦ وسائل، وكل وسيلة مرة وحدة بالمباراة. وكل فريق يستخدم وسيلة وحدة بالدور.</p>${UI.cardsGuideHTML()}</details>` : "");
     document.body.dataset.cards = st.cardsOn ? "on" : "off";
 
     if (focusTeam !== undefined) {
@@ -672,7 +655,7 @@ WB.Online = (() => {
         <div class="panel-row"><label>وقت الدور</label><div class="stepper" data-stepper="roundTime"></div></div>
         <div class="panel-row"><label>وقت السرقة</label><div class="stepper" data-stepper="stealTime"></div></div>
         <div class="panel-row"><label>نقاط الفوز</label><div class="stepper" data-stepper="target"></div></div>
-        <div class="panel-row"><label for="lobbyCards">كروت الفرق ⚡</label><label class="switch"><input type="checkbox" id="lobbyCards" data-lobby-cards ${st.cardsOn ? "checked" : ""} /><span></span></label></div>`;
+        <div class="panel-row"><label for="lobbyCards">⚡ وسائل المساعدة</label><label class="switch"><input type="checkbox" id="lobbyCards" data-lobby-cards ${st.cardsOn ? "checked" : ""} /><span></span></label></div>`;
       UI.renderSteppers(panel);
     } else {
       panel.innerHTML = solo
@@ -683,7 +666,7 @@ WB.Online = (() => {
         <div class="panel-row"><span>وقت الدور</span><b>${s.roundTime} ثانية</b></div>
         <div class="panel-row"><span>وقت السرقة</span><b>${WB.Engine.stealSec(st)} ${WB.Engine.stealSec(st) <= 10 ? "ثواني" : "ثانية"}</b></div>
         <div class="panel-row"><span>نقاط الفوز</span><b>${s.target} نقاط</b></div>
-        <div class="panel-row"><span>كروت الفرق ⚡</span><b>${st.cardsOn ? "شغّالة" : "مطفية"}</b></div>`;
+        <div class="panel-row"><span>⚡ وسائل المساعدة</span><b>${st.cardsOn ? "شغّالة" : "مطفية"}</b></div>`;
     }
     UI.$("#lobbyStart").hidden = !isHost();
     UI.$("#lobbyWait").hidden = isHost();
@@ -895,9 +878,9 @@ WB.Online = (() => {
       if (teams[0].name === teams[1].name) { err.textContent = "خلّ أسماء الفرق مختلفة."; return; }
       if (!st.settings.categories.length) { err.textContent = "اختر فئة وحدة على الأقل."; return; }
       err.textContent = "";
-      const { hostId, rev, settings, cardsOn, cardPicks } = st;
+      const { hostId, rev, settings, cardsOn } = st;
       st = Engine.create(teams, settings);
-      if (cardsOn) Engine.setupCards(st, cardPicks || [[], []]);
+      if (cardsOn) Engine.setupCards(st);
       // history: كلمات انلعبت قبل عند المضيف (أيام ومباريات سابقة)، كل الجوالات تتجنبها
       Object.assign(st, { hostId, rev, gameId: Engine.uid(), history: Words.usedIds().slice(0, 300) });
       Engine.beginTurn(st);
@@ -910,7 +893,7 @@ WB.Online = (() => {
     skipWord() {
       if (!st || st.explainerId !== me.id || !["reveal", "play"].includes(st.phase) || skipUsed()) return;
       const current = myWord();
-      const next = Words.pick(st.settings.categories, banned(current.id));
+      const next = Words.pick(st.settings.categories, banned(current.id), Engine.wordLevel(st));
       Words.markUsed(next.id);
       burn(next);
       const prev = sGet(WORD_KEY) || {};
@@ -928,7 +911,7 @@ WB.Online = (() => {
       const key = `${code}:${st.gameId}:${st.round}`;
       const prev = sGet(WORD_KEY) || {};
       const bad = myWord();
-      const next = Words.pick(st.settings.categories, banned(bad.id));
+      const next = Words.pick(st.settings.categories, banned(bad.id), Engine.wordLevel(st));
       Words.markUsed(next.id);
       burn(next);
       sSet(WORD_KEY, { key, word: next, skipped: !!prev.skipped, reports: (prev.reports || 0) + 1 });
@@ -976,7 +959,6 @@ WB.Online = (() => {
     },
 
     /** كروت الفرق: اختيار كرت في غرفة الانتظار، ولعب كرت قبل الوقت */
-    pickCard(card) { if (st && st.phase === "lobby") act({ act: "pickCard", card }); },
     playCard(team, card, target) { act({ act: "card", card, target }); },
 
     /** المضيف يغيّر نوع المباراة في غرفة الانتظار */

@@ -345,18 +345,12 @@ WB.App = (() => {
         Sound.play("tap");
         return;
       }
-      // كروت الفرق: ميوت يفتح قائمة الأسماء، والباقي ينلعب على طول
-      const muteOpen = e.target.closest("[data-mute-open]");
-      if (muteOpen && !muteOpen.disabled) {
+      // وسائل المساعدة: تطلع ورقة فيها شرحها وزر «استخدمها» (وميوت تختار فيها اللاعب)
+      const help = e.target.closest("[data-help]");
+      if (help && !help.disabled) {
         Sound.play("tap");
-        const box = UI.$(`[data-mute-for="${muteOpen.dataset.muteOpen}"]`);
-        if (box) box.hidden = !box.hidden;
-        return;
-      }
-      const card = e.target.closest("[data-card]");
-      if (card && !card.disabled) {
-        card.disabled = true;
-        ctrl && ctrl.playCard && ctrl.playCard(Number(card.dataset.cardTeam), card.dataset.card, card.dataset.cardTarget);
+        const team = Number(help.dataset.helpTeam), id = help.dataset.help;
+        UI.openHelper(team, id, (target) => ctrl && ctrl.playCard && ctrl.playCard(team, id, target));
         return;
       }
       // نوع المباراة: فريقين أو كل واحد لحاله (شاشة اللاعبين أو غرفة الانتظار)
@@ -371,13 +365,7 @@ WB.App = (() => {
       if (jt) Online.joinTeam(Number(jt.dataset.joinTeam));
     });
 
-    // كروت الفرق في غرفة الانتظار: كل لاعب يختار لفريقه، والمضيف يشغّلها أو يطفيها
-    UI.$("#lobbyTeams").addEventListener("click", (e) => {
-      const pick = e.target.closest("[data-pick-card]");
-      if (!pick || pick.disabled) return;
-      Sound.play("tap");
-      Online.pickCard(pick.dataset.pickCard.split(":")[1]);
-    });
+    // وسائل المساعدة في غرفة الانتظار: المضيف يشغّلها أو يطفيها
     UI.$("#lobbySettings").addEventListener("change", (e) => {
       if (e.target.matches("[data-lobby-cards]")) Store.set("cards", e.target.checked);
     });
