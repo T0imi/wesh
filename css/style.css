@@ -1261,3 +1261,9 @@ body[data-cards="off"] .card-picks, body[data-cards="off"] .cards-guide-wrap { d
   .screen[data-screen="kind"] .mode-grid, .screen[data-screen="mode"] .mode-grid { margin: 0; }
   .screen[data-screen="kind"] .topline h2, .screen[data-screen="mode"] .topline h2 { font-size: 2.3rem; }
 }
+/* اللابتوب والشاشات العريضة: محتوى كل صفحة في نص الشاشة بدل ما يلزق فوق.
+   الصفحات الطويلة تطول عادي (التوسيط يشتغل بس لما يكون فيه فراغ) */
+@media (min-width: 760px) {
+  .screen.active { justify-content: center; padding-bottom: 5vh; }
+  .mode-grid { margin: 0; }
+}
