@@ -80,7 +80,7 @@ WB.Engine = (() => {
     eyes:   { name: "غمّض",    icon: "🙈", kind: "attack", desc: "شارح الخصم يشرح وهو مغمّض عيونه" },
     double: { name: "دبل",     icon: "✌️", kind: "self",   desc: "الكلمة بنقطتين لأي فريق ياخذها" },
     extend: { name: "تمديد",   icon: "⏱️", kind: "self",   desc: "تزيد ١٥ ثانية على وقت فريقك" },
-    shield: { name: "حصانة",   icon: "🛡️", kind: "any",    desc: "بعدها محد يقدر يستخدم أي وسيلة هالدور" }
+    shield: { name: "حصانة",   icon: "🛡️", kind: "any",    desc: "بعدها محد يقدر يلعب أي كرت هالدور" }
   };
   const CARD_IDS = Object.keys(CARDS);
   const HAND = 3;

@@ -151,7 +151,7 @@ WB.UI = (() => {
     const n = picks.length;
     return `
       <div class="card-picks">
-        <p class="cp-title">⚡ وسائل المساعدة <small>${editable ? `اختاروا ٣ (${toArabicDigits(n)}/٣)` : `${toArabicDigits(n)}/٣`}</small></p>
+        <p class="cp-title">⚡ كروت الفريق <small>${editable ? `اختاروا ٣ (${toArabicDigits(n)}/٣)` : `${toArabicDigits(n)}/٣`}</small></p>
         <div class="cp-list">${WB.Engine.CARD_IDS.map((id) => {
           const c = cardInfo(id), on = picks.includes(id);
           return `<button type="button" class="cp ${on ? "on" : ""}" data-pick-card="${ti}:${id}" aria-pressed="${on}" title="${esc(c.desc)}" ${editable ? "" : "disabled"}><span>${c.icon}</span>${esc(c.name)}</button>`;
@@ -182,7 +182,7 @@ WB.UI = (() => {
     const E = WB.Engine, tc = s.turnCards;
     const played = tc.played.map((c) => `<span class="cp-played ${teamClass(c.team)}">${playedLabel(s, c)}</span>`).join("");
     let html = played ? `<div class="cp-played-list">${played}</div>` : "";
-    if (tc.locked) return `<div class="cards-panel">${html}<p class="cp-note">🛡️ حصانة: محد يقدر يستخدم وسيلة مساعدة هالدور</p></div>`;
+    if (tc.locked) return `<div class="cards-panel">${html}<p class="cp-note">🛡️ حصانة: محد يقدر يلعب كرت هالدور</p></div>`;
     const parts = teams.map((t) => {
       if (tc.played.some((c) => c.team === t)) return "";
       const usable = E.cardsLeft(s, t).filter((id) => {
@@ -193,7 +193,7 @@ WB.UI = (() => {
       const targets = E.muteTargets(s);
       return `
         <div class="cards-team ${teamClass(t)}">
-          <p class="cp-title">⚡ وسائل مساعدة ${esc(s.teams[t].name)} <small>${t === s.turnTeam ? "لدوركم" : "على الخصم"}</small></p>
+          <p class="cp-title">⚡ كروت ${esc(s.teams[t].name)} <small>${t === s.turnTeam ? "لدوركم" : "على الخصم"}</small></p>
           <div class="cp-list">${usable.map((id) => {
             const c = cardInfo(id);
             return id === "mute"
@@ -208,7 +208,7 @@ WB.UI = (() => {
         </div>`;
     }).join("");
     if (!html && !parts.trim()) return "";
-    return `<div class="cards-panel">${html}${parts}<p class="cp-hint">وسائل المساعدة تنستخدم قبل ما يبدأ الوقت، وكل فريق له وسيلة وحدة بالدور.</p></div>`;
+    return `<div class="cards-panel">${html}${parts}<p class="cp-hint">الكروت تنلعب قبل ما يبدأ الوقت، وكل فريق له كرت واحد بالدور.</p></div>`;
   }
 
   /** أثر الكروت أثناء الشرح (يطلع فوق المؤقت للكل) */
