@@ -1220,7 +1220,8 @@ body[data-cards="off"] .card-picks, body[data-cards="off"] .cards-guide-wrap { d
 .cg-ic { font-size: 1.05rem; line-height: 1.5; }
 .cards-guide small { color: var(--muted); white-space: nowrap; }
 
-.hb { --tc: var(--team-a); display: grid; gap: 6px; }
+.hb-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 10px; }
+.hb { --tc: var(--team-a); display: grid; gap: 6px; align-content: start; }
 .hb.b { --tc: var(--team-b); }
 .hb-t { font-size: 0.82rem; font-weight: 700; color: var(--tc); }
 .hb-list { display: flex; flex-wrap: wrap; gap: 6px; }

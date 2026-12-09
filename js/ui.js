@@ -190,7 +190,8 @@ WB.UI = (() => {
 
   /** صف أزرار الوسائل لكل فريق يقدر هالجهاز يلعب له */
   function helpersRows(s, teams) {
-    return teams.map((t) => {
+    // كل فريق بعمود جنب الثاني (وبالجوال الضيق جداً ينزلون تحت بعض)
+    const rows = teams.map((t) => {
       const list = usableNow(s, t);
       if (!list.length) return "";
       return `
@@ -202,6 +203,7 @@ WB.UI = (() => {
           }).join("")}</div>
         </div>`;
     }).join("");
+    return rows ? `<div class="hb-grid">${rows}</div>` : "";
   }
 
   const playedChips = (s) => s.turnCards.played.map((c) => `<span class="cp-played ${teamClass(c.team)}">${playedLabel(s, c)}</span>`).join("");
