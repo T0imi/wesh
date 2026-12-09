@@ -767,7 +767,9 @@ WB.Online = (() => {
       await connect();
     } catch (e) {
       resetLocal(); setBusy(false);
-      showEntry(e.message || "تعذّر الاتصال.");
+      // رسالة واضحة بالعربي (الخطأ التقني بالإنجليزي يروح للـ console بس)
+      console.warn("online connect failed:", e);
+      showEntry(/[؀-ۿ]/.test(e && e.message || "") ? e.message : "تعذّر الاتصال بالغرفة. تأكد من النت وجرب مرة ثانية.");
       return;
     }
     setBusy(false);
@@ -866,6 +868,7 @@ WB.Online = (() => {
     async rejoin() {
       const r = sGet(ROOM_KEY);
       if (!r) return false;
+      if (tx && code === r.code) return true; // داخل نفس الغرفة أصلاً: لا نعيد الاتصال
       showEntry();
       await startJoin(r.code, r.name, r.team, r.host);
       return true;
