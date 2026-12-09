@@ -1164,7 +1164,7 @@ body[data-cards="off"] .card-picks, body[data-cards="off"] .cards-guide-wrap { d
 .card-picks { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); display: grid; gap: 8px; }
 .cp-title { margin: 0; font-weight: 700; font-size: 0.92rem; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .cp-title small { color: var(--muted); font-weight: 600; }
-.cp-hint { margin: 0; font-size: 0.78rem; color: var(--muted-2, var(--muted)); }
+.cp-hint { margin: 0; font-size: 0.78rem; color: var(--muted-2, var(--muted)); text-align: center; }
 .cp-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .cp {
   display: inline-flex; align-items: center; gap: 5px; padding: 7px 11px; border-radius: 99px;
@@ -1220,19 +1220,23 @@ body[data-cards="off"] .card-picks, body[data-cards="off"] .cards-guide-wrap { d
 .cg-ic { font-size: 1.05rem; line-height: 1.5; }
 .cards-guide small { color: var(--muted); white-space: nowrap; }
 
-.hb-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 10px; }
-.hb { --tc: var(--team-a); display: grid; gap: 6px; align-content: start; }
+/* كل فريق بكرت صغير بلونه، والكرتين جنب بعض بنفس الطول */
+.hb-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 8px; }
+.hb {
+  --tc: var(--team-a); display: grid; gap: 8px; align-content: start; padding: 10px; border-radius: 16px; text-align: center;
+  background: color-mix(in srgb, var(--tc) 9%, transparent); border: 1px solid color-mix(in srgb, var(--tc) 28%, transparent);
+}
 .hb.b { --tc: var(--team-b); }
 .hb-t { font-size: 0.82rem; font-weight: 700; color: var(--tc); }
-.hb-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.hb-list { display: grid; gap: 6px; }
 .hb-btn {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 14px; border-radius: 14px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; padding: 0 12px; border-radius: 14px; cursor: pointer;
   background: var(--bg-2); color: var(--text); font: inherit; font-weight: 700; font-size: 0.92rem;
   border: 1.5px solid color-mix(in srgb, var(--tc) 40%, transparent);
 }
 .hb-btn span { font-size: 1.1rem; }
 .hb-btn:active { transform: scale(0.96); }
-.card-fx .hb { padding: 10px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); }
+.card-fx .hb-grid .hb { background: color-mix(in srgb, var(--tc) 9%, var(--surface)); }
 
 .hs-bg { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center; background: rgba(5, 6, 12, 0.6); }
 .hs-bg[hidden] { display: none; }
