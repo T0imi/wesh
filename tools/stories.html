@@ -1,0 +1,176 @@
+<!doctype html>
+<!-- صور ستوري لـ «وش الكلمة؟» (١٠٨٠×١٩٢٠) لتيك توك وإنستقرام.
+     stories.html?s=1 … ?s=6  ← كل رقم ستوري.
+     المحتوى المهم بين ٢٦٠ و١٥٦٠ بكسل من فوق، عشان أزرار التطبيقات فوق وتحت ما تغطيه،
+     والمساحة اللي تحت فاضية لملصق الرابط.
+     تتصوّر بكروم: node tools/serve.js ثم headless --screenshot بمقاس 1080×1920 -->
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="robots" content="noindex" />
+<title>ستوري وش الكلمة؟</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@500;700&family=Lalezar&display=block" rel="stylesheet" />
+<style>
+  :root { --bg:#0b0c12; --violet:#8f7bff; --violet-d:#6a55f0; --mint:#3fe0b5; --text:#eef0f7; --muted:#9aa0b8; --gold:#ffc35c; --red:#ff6b7a; --card:#151823; --line:#262a3d; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
+  body { font-family: "IBM Plex Sans Arabic", sans-serif; color: var(--text); }
+  .st { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; text-align: center; padding: 250px 80px 0; gap: 34px;
+    background: radial-gradient(70% 45% at 85% 5%, rgba(143,123,255,.38), transparent 70%), radial-gradient(60% 40% at 5% 92%, rgba(63,224,181,.22), transparent 70%), var(--bg); }
+  .st.on { display: flex; }
+  .dots { position: absolute; inset: 0; pointer-events: none;
+    background-image: radial-gradient(circle, rgba(143,123,255,.5) 2px, transparent 3px), radial-gradient(circle, rgba(63,224,181,.4) 2px, transparent 3px);
+    background-size: 190px 230px, 260px 210px; background-position: 30px 60px, 120px 150px; opacity: .35; }
+  .st > * { position: relative; }
+
+  .logo { font: 400 128px "Lalezar"; display: flex; align-items: center; gap: 22px; white-space: nowrap; }
+  .logo .w { background: linear-gradient(100deg,#fff 30%,#cfc6ff 60%,var(--violet)); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .3em; margin-bottom: -.3em; }
+  .logo .q { display: inline-grid; place-items: center; width: 120px; height: 120px; border-radius: 34px; background: var(--mint); color: #05241b; font-size: 98px; transform: rotate(-10deg); box-shadow: 0 30px 80px -10px rgba(63,224,181,.7); }
+  .logo.sm { font-size: 84px; gap: 14px; } .logo.sm .q { width: 78px; height: 78px; border-radius: 22px; font-size: 64px; }
+  .big { font: 400 120px/1.2 "Lalezar"; }
+  .big em, .h2 em, .t em { font-style: normal; color: var(--gold); }
+  .big .m { color: var(--mint); }
+  .h2 { font: 700 56px/1.5 "IBM Plex Sans Arabic"; }
+  .t { font: 700 46px/1.55 "IBM Plex Sans Arabic"; color: #cfd2e2; }
+  .muted { color: var(--muted); }
+  .pill { font: 700 44px "IBM Plex Sans Arabic"; color: var(--gold); padding: 12px 40px; border-radius: 999px; background: rgba(255,195,92,.12); border: 3px solid rgba(255,195,92,.45); }
+  .pill.m { color: var(--mint); background: rgba(63,224,181,.12); border-color: rgba(63,224,181,.45); }
+  .url { font: 700 50px "IBM Plex Sans Arabic"; color: var(--mint); direction: ltr; }
+  .foot { position: absolute; left: 0; right: 0; top: 1440px; display: grid; justify-items: center; gap: 12px; }
+  .foot .free { font: 700 38px "IBM Plex Sans Arabic"; color: var(--muted); }
+
+  /* الجوال (اللعبة الحقيقية) */
+  .phone { width: 455px; height: 954px; padding: 10px; border-radius: 62px; background: #10121a; border: 4px solid #2c3048; box-shadow: 0 50px 140px rgba(106,85,240,.45); }
+  .phone .scr { width: 100%; height: 100%; border-radius: 52px; overflow: hidden; position: relative; background: var(--bg); }
+  .phone iframe { width: 390px; height: 844px; border: 0; position: absolute; top: 0; right: 0; transform: scale(1.1); transform-origin: top right; }
+
+  /* وسائل المساعدة */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; width: 920px; }
+  .hc { padding: 30px 28px; border-radius: 40px; background: var(--card); border: 3px solid var(--line); text-align: right; display: grid; gap: 8px; }
+  .hc b { font: 400 66px "Lalezar"; display: flex; align-items: center; gap: 14px; }
+  .hc b i { font-style: normal; font-size: 62px; }
+  .hc span { font: 700 34px/1.5 "IBM Plex Sans Arabic"; color: #b9bdd0; }
+  .hc small { font: 700 28px "IBM Plex Sans Arabic"; color: var(--violet); }
+  .hc.mid small { color: var(--gold); }
+
+  /* التنزيل */
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; width: 940px; }
+  .col { padding: 34px 30px; border-radius: 44px; background: var(--card); border: 3px solid var(--line); text-align: right; display: grid; gap: 22px; align-content: start; }
+  .col h3 { font: 400 64px "Lalezar"; text-align: center; }
+  .stp { display: flex; gap: 18px; align-items: flex-start; font: 700 36px/1.45 "IBM Plex Sans Arabic"; }
+  .stp i { flex: none; font-style: normal; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: var(--violet); color: #fff; font: 400 40px "Lalezar"; }
+  .stp em { font-style: normal; color: var(--gold); }
+  .appic { width: 200px; height: 200px; border-radius: 48px; box-shadow: 0 30px 100px rgba(63,224,181,.45); }
+
+  /* التحدي */
+  .wcard { width: 760px; padding: 54px 40px; border-radius: 60px; background: linear-gradient(160deg,#ffffff,#e9e4ff); color: #14121f; box-shadow: 0 0 140px rgba(255,255,255,.18); transform: rotate(-3deg); display: grid; gap: 22px; }
+  .wcard small { font: 700 40px "IBM Plex Sans Arabic"; color: var(--violet-d); }
+  .wcard b { font: 400 150px/1.1 "Lalezar"; }
+  .wcard .lv { justify-self: center; font: 700 34px "IBM Plex Sans Arabic"; color: #c0283a; background: #ffe1e5; padding: 6px 28px; border-radius: 999px; }
+  .rules { display: flex; gap: 20px; }
+  .rules span { font: 700 40px "IBM Plex Sans Arabic"; padding: 16px 30px; border-radius: 999px; background: var(--card); border: 3px solid var(--line); }
+  .rules .no { border-color: rgba(255,107,122,.5); }
+
+  /* مين أقوى واحد */
+  .avs { display: flex; gap: 26px; align-items: flex-end; }
+  .av { width: 150px; height: 150px; border-radius: 46px; display: grid; place-items: center; font: 400 90px "Lalezar"; background: rgba(143,123,255,.18); border: 4px solid rgba(143,123,255,.45); color: #cfc6ff; }
+  .av.m { background: rgba(63,224,181,.16); border-color: rgba(63,224,181,.5); color: var(--mint); }
+  .av.king { width: 210px; height: 210px; font-size: 120px; border-color: var(--gold); color: var(--gold); background: rgba(255,195,92,.14); box-shadow: 0 0 80px rgba(255,195,92,.35); position: relative; }
+  .av.king::before { content: "👑"; position: absolute; top: -92px; font-size: 90px; }
+  .qbox { width: 900px; padding: 40px; border-radius: 44px; background: var(--card); border: 3px dashed rgba(255,195,92,.5); font: 700 46px/1.6 "IBM Plex Sans Arabic"; }
+</style>
+</head>
+<body>
+
+<!-- ١: تعريف باللعبة -->
+<section class="st" data-s="1"><div class="dots"></div>
+  <div class="logo"><span class="w">وش الكلمة</span><span class="q">؟</span></div>
+  <p class="h2">لعبة الشلة: اشرح الكلمة <em>بدون صوت</em> 🤫</p>
+  <div class="phone"><div class="scr"><iframe data-game="home" title="اللعبة"></iframe></div></div>
+</section>
+
+<!-- ٢: التحديث -->
+<section class="st" data-s="2"><div class="dots"></div>
+  <div class="pill">⚡ تحديث جديد</div>
+  <p class="big">صار فيها <span class="m">مقالب!</span> 😈</p>
+  <p class="t muted" style="margin-top:-14px">٦ وسائل مساعدة… كل فريق يختار ٣</p>
+  <div class="grid">
+    <div class="hc"><b><i>🙈</i>غمّض</b><span>شارحهم يشرح وهو مغمّض عيونه</span><small>قبل الجولة</small></div>
+    <div class="hc"><b><i>🔇</i>ميوت</b><span>تختارون لاعب منهم ما يخمّن</span><small>قبل الجولة</small></div>
+    <div class="hc mid"><b><i>⏳</i>عجّلوا</b><span>تنقّصون ١٥ ثانية من وقتهم</span><small>وسط الجولة</small></div>
+    <div class="hc mid"><b><i>👀</i>دخّلونا</b><span>تخمّنون معهم وتاخذون النقطة</span><small>وسط الجولة</small></div>
+    <div class="hc"><b><i>🛡️</i>حصانة</b><span>ما يقدرون يستخدمون شي عليكم</span><small>قبل الجولة</small></div>
+    <div class="hc"><b><i>✌️</i>دبلها</b><span>الكلمة بنقطتين… بس صعبة</span><small>قبل الجولة</small></div>
+  </div>
+</section>
+
+<!-- ٣: المود الجديد -->
+<section class="st" data-s="3"><div class="dots"></div>
+  <div class="pill m">⭐ مود جديد</div>
+  <p class="big" style="font-size:112px">كل واحد <span class="m">لحاله</span></p>
+  <p class="t muted" style="margin-top:-14px">بدون فرق… من ٣ لاعبين، وكل واحد يجمع نقاطه</p>
+  <div class="phone"><div class="scr"><iframe data-game="kind" title="اللعبة"></iframe></div></div>
+</section>
+
+<!-- ٤: التنزيل كتطبيق -->
+<section class="st" data-s="4"><div class="dots"></div>
+  <img class="appic" src="../icons/icon-512.png" alt="" />
+  <p class="big" style="font-size:108px">نزّلها <span class="m">كتطبيق</span> 📲</p>
+  <p class="t muted" style="margin-top:-14px">بدون متجر، وبدون تحميل</p>
+  <div class="cols">
+    <div class="col"><h3>📱 آيفون</h3>
+      <div class="stp"><i>١</i><span>افتحها من <em>سفاري</em></span></div>
+      <div class="stp"><i>٢</i><span>اضغط زر <em>المشاركة</em></span></div>
+      <div class="stp"><i>٣</i><span><em>إضافة إلى الشاشة الرئيسية</em></span></div>
+    </div>
+    <div class="col"><h3>🤖 أندرويد</h3>
+      <div class="stp"><i>١</i><span>افتحها من <em>كروم</em></span></div>
+      <div class="stp"><i>٢</i><span>اضغط النقاط <em>⋮</em></span></div>
+      <div class="stp"><i>٣</i><span><em>تثبيت التطبيق</em></span></div>
+    </div>
+  </div>
+  <div class="foot"><p class="url">t0imi.github.io/wesh</p></div>
+</section>
+
+<!-- ٥: تحدي -->
+<section class="st" data-s="5"><div class="dots"></div>
+  <div class="pill">🤐 تحدي</div>
+  <p class="h2">اشرح هالكلمة لخوياك…<br><em>بدون ولا كلمة!</em></p>
+  <div class="wcard"><small>مهن وشخصيات</small><b>مدقق حسابات</b><span class="lv">صعب</span></div>
+  <div class="rules"><span class="no">❌ لا تتكلم</span><span class="no">❌ لا تحرّك فمك</span><span>✅ إشارة بس</span></div>
+  <p class="t">عندك <em>٦٠ ثانية</em> ⏱️ … جاهز؟</p>
+  <div class="foot" style="top:1490px"><p class="url">t0imi.github.io/wesh</p></div>
+</section>
+
+<!-- ٦: مين أقوى واحد -->
+<section class="st" data-s="6"><div class="dots"></div>
+  <div class="logo sm"><span class="w">وش الكلمة</span><span class="q">؟</span></div>
+  <p class="big" style="font-size:100px;margin-top:20px">مين <span class="m">أقوى واحد</span><br>يشرح في شلتكم؟ 👀</p>
+  <div class="avs" style="margin-top:90px"><div class="av">ف</div><div class="av m">ن</div><div class="av king">؟</div><div class="av m">خ</div><div class="av">س</div></div>
+  <div class="qbox" style="margin-top:20px">منشنوه هنا 👇 وخلّوه يثبت نفسه<br>في «وش الكلمة؟» 🔥</div>
+  <div class="foot"><p class="url">t0imi.github.io/wesh</p></div>
+</section>
+
+<script>
+const n = new URLSearchParams(location.search).get("s") || "1";
+const st = document.querySelector(`.st[data-s="${n}"]`); st.classList.add("on");
+// الجوال: نفتح اللعبة الحقيقية على الشاشة المطلوبة، بدون نوافذ أو أصوات
+st.querySelectorAll("iframe[data-game]").forEach((f) => {
+  f.addEventListener("load", () => {
+    const w = f.contentWindow;
+    const go = () => {
+      if (!(w.WB && w.WB.UI)) return setTimeout(go, 50);
+      const css = w.document.createElement("style");
+      css.textContent = `.modal,.toast,#netBanner{display:none!important} *{scrollbar-width:none!important} *::-webkit-scrollbar{display:none!important} #installBtn{display:inline-flex!important}`;
+      w.document.head.appendChild(css);
+      w.WB.UI.show(f.dataset.game); w.scrollTo(0, 0);
+      document.body.dataset.ready = "1";
+    };
+    go();
+  });
+  f.src = "../index.html?promo=1";
+});
+if (!st.querySelector("iframe")) document.body.dataset.ready = "1";
+</script>
+</body>
+</html>
