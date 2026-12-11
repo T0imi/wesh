@@ -1,0 +1,482 @@
+<!doctype html>
+<!-- إعلان تحديث «وش الكلمة؟» — طولي (٩:١٦) لتيك توك والريلز (حوالي ٣٧ ثانية).
+     يعرض الجديد بشاشات اللعبة الحقيقية: وسائل المساعدة (غمّض، ميوت، عجّلوا، دبلها…) ومود «كل واحد لحاله».
+     الجوال اللي بالإعلان فيه اللعبة نفسها، فلازم يفتح من سيرفر مو من الملف مباشرة:
+       من جهازك:  node tools/serve.js  ثم  http://localhost:5577/tools/promo-update.html
+       من الموقع:  https://t0imi.github.io/wesh/tools/promo-update.html
+     ?at=12      ← لقطة ثابتة عند الثانية ١٢ (للمعاينة)
+     ?render=1   ← للتصدير لفيديو (render-promo.js)
+     الموسيقى والمؤثرات تتولّد بالكود (ما فيها حقوق). -->
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<title>إعلان تحديث وش الكلمة؟</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@500;700&family=Lalezar&display=block" rel="stylesheet" />
+<style>
+  :root { --bg:#0b0c12; --violet:#8f7bff; --violet-d:#6a55f0; --mint:#3fe0b5; --text:#eef0f7; --muted:#9aa0b8; --gold:#ffc35c; --red:#ff6b7a; --card:#151823; --line:#262a3d; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: #000; overflow: hidden; }
+  body { font-family: "IBM Plex Sans Arabic", sans-serif; color: var(--text); }
+
+  #stage { position: absolute; left: 50%; top: 50%; width: 1080px; height: 1920px; overflow: hidden; transform-origin: center;
+    background: radial-gradient(70% 45% at 85% 5%, rgba(143,123,255,.35), transparent 70%),
+                radial-gradient(60% 40% at 5% 95%, rgba(63,224,181,.22), transparent 70%), var(--bg); }
+  #dust { position: absolute; inset: 0; }
+  .scene { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 56px; text-align: center; padding: 110px; opacity: 0; pointer-events: none; z-index: 2; }
+  .scene.on { opacity: 1; }
+  .scene.ph { align-content: start; padding-top: 120px; gap: 22px; }
+
+  .big { font-family: "Lalezar", sans-serif; font-weight: 400; line-height: 1.25; }
+  .big em, .caption em { font-style: normal; color: var(--gold); }
+  .caption { font: 700 62px "IBM Plex Sans Arabic"; line-height: 1.5; }
+  .sub { font: 700 46px "IBM Plex Sans Arabic"; color: var(--muted); line-height: 1.5; }
+  .pill { font: 700 44px "IBM Plex Sans Arabic"; color: var(--gold); padding: 12px 42px; border-radius: 999px; background: rgba(255,195,92,.12); border: 3px solid rgba(255,195,92,.45); }
+  /* عنوان الوسيلة: أيقونة كبيرة + اسمها */
+  .hname { display: flex; align-items: center; gap: 26px; font: 400 150px/1.15 "Lalezar"; }
+  .hname i { font-style: normal; font-size: 130px; filter: drop-shadow(0 16px 40px rgba(0,0,0,.5)); }
+  .hname.mint { color: var(--mint); } .hname.violet { color: #b9adff; } .hname.gold { color: var(--gold); } .hname.red { color: #ff9aa5; }
+
+  .pop { animation: pop .55s cubic-bezier(.2,1.6,.4,1) both; }
+  .rise { animation: rise .6s cubic-bezier(.2,.9,.2,1) both; }
+  .d1 { animation-delay: .25s; } .d2 { animation-delay: .5s; } .d3 { animation-delay: .75s; } .d4 { animation-delay: 1s; }
+  @keyframes pop { from { transform: scale(.4); opacity: 0; } }
+  @keyframes rise { from { transform: translateY(80px); opacity: 0; } }
+  @keyframes shake { 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+
+  /* الخطّاف */
+  #sHook .big { font-size: 124px; }
+  #sHook .big span { color: var(--mint); }
+  #sHook .big.shake { animation: pop .55s cubic-bezier(.2,1.6,.4,1) both, shake .5s ease-in-out .6s 2; }
+  .emoji { font-size: 230px; animation: pop .5s cubic-bezier(.2,1.6,.4,1) .3s both, wobble 1s ease-in-out .9s infinite; }
+  @keyframes wobble { 50% { transform: rotate(-10deg) scale(1.06); } }
+  .six { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; width: 900px; }
+  .six span { font-size: 92px; width: 130px; height: 130px; display: grid; place-items: center; border-radius: 36px; background: var(--card); border: 3px solid var(--line); animation: pop .5s cubic-bezier(.2,1.6,.4,1) both; }
+
+  /* الشعار والخاتمة */
+  .logo { font: 400 150px "Lalezar"; display: flex; align-items: center; gap: 26px; white-space: nowrap; }
+  .logo .w { background: linear-gradient(100deg,#fff 30%,#cfc6ff 60%,var(--violet)); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .3em; margin-bottom: -.3em; }
+  .logo .q { display: inline-grid; place-items: center; width: 140px; height: 140px; border-radius: 40px; background: var(--mint); color: #05241b; font-size: 115px; transform: rotate(-10deg); box-shadow: 0 30px 80px -10px rgba(63,224,181,.7); }
+  .feat { display: grid; gap: 26px; width: 880px; }
+  .feat div { display: flex; align-items: center; gap: 26px; padding: 30px 44px; border-radius: 40px; background: var(--card); border: 3px solid var(--line); font: 700 54px "IBM Plex Sans Arabic"; text-align: right; }
+  .feat div i { font-style: normal; font-size: 76px; }
+  .cta { font: 700 66px "IBM Plex Sans Arabic"; padding: 40px 80px; border-radius: 999px; background: linear-gradient(135deg,var(--violet),var(--violet-d)); box-shadow: 0 30px 90px rgba(106,85,240,.55); animation: pop .9s cubic-bezier(.2,1.3,.4,1) .5s both, pulse 2.6s ease-in-out 1.5s infinite; }
+  @keyframes pulse { 50% { transform: scale(1.04); } }
+  .url { font: 700 54px "IBM Plex Sans Arabic"; color: var(--mint); direction: ltr; }
+
+  /* الجوال اللي فيه اللعبة الحقيقية (٣٩٠×٨٤٤ مكبّر ١٫٤ مرة) */
+  #phone { position: absolute; left: 50%; top: 600px; width: 578px; height: 1214px; padding: 12px; border-radius: 76px; background: #10121a; border: 4px solid #2c3048;
+    box-shadow: 0 60px 160px rgba(106,85,240,.4), inset 0 0 0 2px rgba(255,255,255,.04); z-index: 1; opacity: 0; transform: translate(-50%, 90px) scale(.96);
+    transition: opacity .45s ease, transform .6s cubic-bezier(.2,.9,.2,1); }
+  #phone.on { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  #phone .screen { width: 100%; height: 100%; border-radius: 64px; overflow: hidden; position: relative; background: #0b0c12; }
+  #phone iframe { width: 390px; height: 844px; border: 0; transform: scale(1.4); transform-origin: top right; position: absolute; top: 0; right: 0; }
+  .tap { position: absolute; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%; background: rgba(255,255,255,.35); border: 4px solid rgba(255,255,255,.8); z-index: 5; pointer-events: none; animation: tap .7s ease-out both; }
+  @keyframes tap { from { transform: scale(1.6); opacity: 0; } 40% { transform: scale(.85); opacity: 1; } to { transform: scale(1.1); opacity: 0; } }
+  #noGame { position: absolute; inset: 0; display: none; place-items: center; text-align: center; padding: 60px; font: 700 34px/1.7 "IBM Plex Sans Arabic"; color: var(--gold); }
+  #phone.blocked #noGame { display: grid; }
+
+  /* فقاعات حول الجوال (ردة فعل الشلة) */
+  #bubbles { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+  .guess { position: absolute; font: 700 60px "IBM Plex Sans Arabic"; padding: 18px 40px; border-radius: 999px; background: #1c1f2e; border: 3px solid #3a3f5a; box-shadow: 0 20px 50px rgba(0,0,0,.5); animation: pop .45s cubic-bezier(.2,1.6,.4,1) both; white-space: nowrap; }
+  .guess.ok { background: var(--mint); color: #062018; border-color: transparent; }
+  .guess.bad { background: #3a1b22; border-color: rgba(255,107,122,.6); }
+  .confetti i { position: absolute; top: -40px; width: 26px; height: 40px; border-radius: 8px; animation: fall 2.6s linear both; }
+  @keyframes fall { to { transform: translateY(2100px) rotate(720deg); } }
+
+  #stage.static * { animation: none !important; transition: none !important; }
+
+  #start { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.75); z-index: 10; cursor: pointer; text-align: center; color: #fff; font: 700 24px "IBM Plex Sans Arabic"; gap: 14px; align-content: center; }
+  #start b { font: 400 56px "Lalezar"; }
+  #start small { color: #aaa; font-size: 16px; max-width: 440px; line-height: 1.7; }
+  #start.wait { cursor: progress; opacity: .7; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="dust"></canvas>
+
+  <div id="phone"><div class="screen"><iframe id="game" title="اللعبة" tabindex="-1"></iframe>
+    <div id="noGame">الجوال يعرض اللعبة الحقيقية،<br>فافتح الإعلان من السيرفر:<br><span dir="ltr">node tools/serve.js</span></div></div></div>
+  <div id="bubbles"></div>
+
+  <section class="scene" id="sHook">
+    <div class="emoji">😈</div>
+    <p class="big">«وش الكلمة؟» نزل لها تحديث…<br><span>وصار فيها مقالب!</span></p>
+  </section>
+
+  <section class="scene ph" id="uPick">
+    <div class="pill pop">⚡ جديد: وسائل المساعدة</div>
+    <p class="caption rise d1">٦ وسائل… <em>كل فريق يختار ٣</em></p>
+    <p class="sub rise d2">ويستخدمها مرة وحدة بالمباراة</p>
+  </section>
+
+  <section class="scene ph" id="uEyes">
+    <div class="hname violet pop"><i>🙈</i>غمّض</div>
+    <p class="caption rise d1">شارحهم يشرح وهو <em>مغمّض عيونه!</em></p>
+  </section>
+
+  <section class="scene ph" id="uMute">
+    <div class="hname red pop"><i>🔇</i>ميوت</div>
+    <p class="caption rise d1">سكّتوا <em>أقوى لاعب</em> عندهم 🤐</p>
+  </section>
+
+  <section class="scene ph" id="uRush">
+    <div class="hname gold pop"><i>⏳</i>عجّلوا</div>
+    <p class="caption rise d1">نقّصوا <em>١٥ ثانية</em> من وقتهم وسط الدور!</p>
+  </section>
+
+  <section class="scene ph" id="uDouble">
+    <div class="hname mint pop"><i>✌️</i>دبلها</div>
+    <p class="caption rise d1">الكلمة <em>بنقطتين</em>… بس تطلع صعبة 😬</p>
+  </section>
+
+  <section class="scene ph" id="uGot">
+    <p class="big pop" style="font-size:150px;color:var(--mint)">جابوها! +٢ 🔥</p>
+    <p class="sub rise d1">وفيه بعد 🛡️ حصانة و👀 دخّلونا…</p>
+  </section>
+
+  <section class="scene ph" id="uSolo">
+    <div class="pill pop">⭐ مود جديد</div>
+    <p class="caption rise d1"><em>كل واحد لحاله</em>… بدون فرق!</p>
+    <p class="sub rise d2">من ٣ لاعبين، وكل واحد يجمع نقاطه</p>
+  </section>
+
+  <section class="scene" id="sEnd">
+    <div class="logo pop"><span class="w">وش الكلمة</span><span class="q">؟</span></div>
+    <div class="feat">
+      <div class="rise"><i>⚡</i>٦ وسائل مساعدة تقلب اللعب</div>
+      <div class="rise d1"><i>⭐</i>فريقين أو كل واحد لحاله</div>
+      <div class="rise d2"><i>📱</i>جوال واحد أو كل واحد من جواله</div>
+    </div>
+    <div class="cta">العبوها الحين 🔥</div>
+    <p class="url">t0imi.github.io/wesh</p>
+    <p class="sub rise d3" style="font-size:42px">مجانية • بدون تحميل • بدون تسجيل</p>
+  </section>
+
+  <div class="confetti" id="confetti" style="position:absolute;inset:0;z-index:4;pointer-events:none"></div>
+</div>
+
+<div id="start"><b>▶ ابدأ الإعلان</b><span>إعلان التحديث • ٣٧ ثانية تقريباً</span><small>شغّل تسجيل الشاشة أول، بعدين اضغط.<br>للإعادة: اضغط مفتاح R</small></div>
+
+<script>
+const params = new URLSearchParams(location.search);
+
+/* ===== التحجيم ===== */
+const stage = document.getElementById("stage");
+function fit() { const k = Math.min(innerWidth / 1080, innerHeight / 1920); stage.style.transform = `translate(-50%, -50%) scale(${k})`; }
+addEventListener("resize", fit); fit();
+
+/* ===== الغبار ===== */
+const cv = document.getElementById("dust"), cx = cv.getContext("2d");
+cv.width = 1080; cv.height = 1920;
+const dots = Array.from({ length: 70 }, () => ({ x: Math.random() * 1080, y: Math.random() * 1920, r: 1.5 + Math.random() * 4, v: .3 + Math.random() * .8, c: Math.random() < .5 ? "143,123,255" : "63,224,181", a: .2 + Math.random() * .5 }));
+let dustLast = performance.now();
+(function dust() { const now = performance.now(), k = Math.min(4, (now - dustLast) / 16.7); dustLast = now; cx.clearRect(0, 0, 1080, 1920); for (const d of dots) { d.y -= d.v * k; if (d.y < -10) { d.y = 1930; d.x = Math.random() * 1080; } cx.beginPath(); cx.arc(d.x, d.y, d.r, 0, 7); cx.fillStyle = `rgba(${d.c},${d.a})`; cx.fill(); } requestAnimationFrame(dust); })();
+
+/* ===== الجدول الزمني (بالثواني) ===== */
+// كل مشهد يبدأ مع جملته في التعليق الصوتي (صوت راشد من ElevenLabs)
+const TL = [
+  ["sHook", 0, 3.98], ["uPick", 3.98, 8.46], ["uEyes", 8.46, 12.68], ["uMute", 12.68, 16.53], ["uRush", 16.53, 20.54],
+  ["uDouble", 20.54, 24.63], ["uGot", 24.63, 28.42], ["uSolo", 28.42, 32.04], ["sEnd", 32.04, 37.8]
+];
+const END = TL[TL.length - 1][2];
+const later = [];
+const after = (sec, fn) => later.push(setTimeout(fn, sec * 1000));
+
+/* ===== اللعبة الحقيقية داخل الجوال ===== */
+const phone = document.getElementById("phone");
+const frame = document.getElementById("game");
+let G = null, gid = 0;
+const gameReady = new Promise((resolve) => {
+  if (location.protocol === "file:") { phone.classList.add("blocked"); return resolve(false); }
+  frame.addEventListener("load", () => {
+    try {
+      const w = frame.contentWindow;
+      const wait = () => (w.WB && w.WB.UI && w.WB.Local && w.WB.Engine ? done(w) : setTimeout(wait, 50));
+      const done = (win) => { G = win; tame(); resolve(true); };
+      wait();
+    } catch { phone.classList.add("blocked"); resolve(false); }
+  });
+  frame.src = "../index.html?promo=1";
+});
+
+/** نسكّت اللعبة ونخفي النوافذ اللي تخرّب التصوير */
+function tame() {
+  const W = G.WB;
+  W.Sound.play = () => {}; W.Sound.vibrate = () => {};
+  if (W.Awake) W.Awake.set = () => {};
+  const st = G.document.createElement("style");
+  st.textContent = `.modal,.toast,#netBanner{display:none!important} *{scrollbar-width:none!important} *::-webkit-scrollbar{display:none!important} *{cursor:none!important}`;
+  G.document.head.appendChild(st);
+}
+
+const P = (id, name) => ({ id, name });
+/** مباراة فريقين جاهزة، وفيها وسائل المساعدة */
+function state(extra = {}) {
+  const s = Object.assign({
+    gameId: "promo" + (++gid),
+    teams: [
+      { name: "الصقور", players: [P("a1", "أحمد"), P("a2", "سارة"), P("a3", "فهد")], score: 6, done: [], last: null },
+      { name: "النشامى", players: [P("b1", "خالد"), P("b2", "نورة"), P("b3", "بدر")], score: 5, done: [], last: null }
+    ],
+    settings: { roundTime: 60, stealTime: 20, target: 10, categories: G.WB.CATEGORIES.map((c) => c.id) },
+    turnTeam: 0, explainerId: "a1", round: 7, phase: "turn", endsAt: null, timeUp: false, timerTotal: 60000,
+    lastResult: null, winner: null, usedWords: [], skipUsed: false, reportsUsed: 0, stats: {}
+  }, extra);
+  G.WB.Engine.setupCards(s, [["double", "shield", "join"], ["eyes", "mute", "rush"]]);
+  return s;
+}
+function word(text) {
+  for (const c of G.WB.CATEGORIES) for (const lv of Object.keys(G.WB.LEVELS)) {
+    const i = (c[lv] || []).indexOf(text);
+    if (i >= 0) return { id: `${c.id}:${lv}:${i}`, text, cat: c.id, catName: c.name, level: lv, levelName: G.WB.LEVELS[lv] };
+  }
+  return { id: "promo:" + text, text, cat: "x", catName: "", level: "", levelName: "" };
+}
+const $g = (sel) => G.document.querySelector(sel);
+/** إصبع يضغط على عنصر داخل الجوال */
+function tapOn(sel) {
+  const el = typeof sel === "string" ? $g(sel) : sel; if (!el) return;
+  const r = el.getBoundingClientRect(), sr = stage.getBoundingClientRect(), fr = frame.getBoundingClientRect();
+  const k = sr.width / 1080, fk = fr.width / 390;
+  const x = (fr.left + (r.left + r.width / 2) * fk - sr.left) / k;
+  const y = (fr.top + (r.top + r.height / 2) * fk - sr.top) / k;
+  const t = document.createElement("div"); t.className = "tap"; t.style.left = x + "px"; t.style.top = y + "px";
+  stage.appendChild(t); setTimeout(() => t.remove(), 800);
+}
+const top0 = () => G.scrollTo(0, 0);
+/** ننزل الصفحة داخل الجوال بنعومة لين يبان العنصر */
+function glideTo(sel, offset = 120, ms = 700) {
+  const el = $g(sel); if (!el) return;
+  const from = G.scrollY, to = Math.max(0, el.getBoundingClientRect().top + from - offset), t0 = performance.now(), ease = (x) => 1 - Math.pow(1 - x, 3);
+  const id = setInterval(() => { const x = Math.min(1, (performance.now() - t0) / ms); G.scrollTo(0, from + (to - from) * ease(x)); if (x >= 1) clearInterval(id); }, 16);
+}
+function closeSheet() { const b = $g("#helperSheet"); if (b) b.hidden = true; const f = $g("#cardFlash"); if (f) f.classList.remove("show"); }
+/** شاشة الدور مع لوحة الوسائل */
+function showTurn(s) { const U = G.WB.UI; U.Timer.stop(); closeSheet(); U.updateBar(s); U.renderTurn({ state: s, role: "local" }); U.show("turn"); top0(); }
+/** نفتح ورقة الوسيلة، ونضغط «استخدم» */
+function useHelper(s, team, id, { openAt, targetAt, useAt, target, then }) {
+  const U = G.WB.UI, E = G.WB.Engine;
+  after(openAt, () => {
+    const b = $g(`.screen.active [data-help="${id}"]`); tapOn(b);
+    U.openHelper(team, id, (tg) => {
+      E.playCard(s, team, id, tg);
+      if (then) then(); else U.renderTurn({ state: s, role: "local" });
+      U.cardFlash(s, s.turnCards.played[s.turnCards.played.length - 1]);
+    });
+  });
+  if (targetAt) after(targetAt, () => { const t = $g(`#helperSheet [data-hs-target="${target}"]`); tapOn(t); t && t.click(); });
+  after(useAt, () => { const u = $g("#helperSheet [data-hs-use]"); tapOn(u); u && u.click(); });
+}
+
+/** كل مشهد: وش يطلع على شاشة الجوال */
+const SHOTS = {
+  uPick() {
+    const U = G.WB.UI; U.Timer.stop(); closeSheet();
+    G.WB.Store.set("gameMode", "teams"); G.WB.Store.set("cards", true);
+    G.WB.Local.openSetup(); top0();
+    const names = [["الصقور", "أحمد", "سارة", "فهد"], ["النشامى", "خالد", "نورة", "بدر"]];
+    G.document.querySelectorAll("#setupTeams .team-card").forEach((card, ti) => {
+      card.querySelector(".team-name-input").value = names[ti][0];
+      const list = card.querySelector(".players"), items = [...list.children];
+      while (items.length < 3) { const li = items[0].cloneNode(true); list.appendChild(li); items.push(li); }
+      items.forEach((li, pi) => { if (pi > 2) li.remove(); else li.querySelector("input").value = names[ti][pi + 1]; });
+      const c = card.querySelector(".team-count"); if (c) c.textContent = "٣ لاعبين";
+    });
+    // نمسح أي اختيار قديم، وننزل لوسائل الفريق الأول ونختار ٣
+    G.document.querySelectorAll('#setupTeams [data-pick-card][aria-pressed="true"]').forEach((b) => b.click());
+    const hint = $g("#balanceHint"); if (hint) hint.hidden = true;
+    after(.5, () => glideTo("#setupTeams .card-picks", 150));
+    ["eyes", "mute", "double"].forEach((id, i) => after(1.75 + i * .6, () => { const b = $g(`#setupTeams [data-pick-card="0:${id}"]`); tapOn(b); b && b.click(); }));
+  },
+  uEyes() {
+    const s = state(); showTurn(s);
+    useHelper(s, 1, "eyes", { openAt: .9, useAt: 1.7 });
+    after(2.7, () => glideTo(".cards-panel", 260));
+  },
+  uMute() {
+    const s = state({ explainerId: "a1", round: 8 }); showTurn(s);
+    useHelper(s, 1, "mute", { openAt: .8, targetAt: 1.5, useAt: 2.1, target: "a2" });
+    after(2.9, () => glideTo(".cards-panel", 260));
+  },
+  uRush() {
+    const U = G.WB.UI, s = state({ phase: "play", round: 9, explainerId: "a2", endsAt: Date.now() + 41000 });
+    closeSheet(); U.updateBar(s); U.renderPlay({ state: s, word: word("كبسة") }); U.setSkip(true, false); U.setReport(true, 3); U.show("play"); top0();
+    U.Timer.start(s.endsAt, s.timerTotal, () => {});
+    useHelper(s, 1, "rush", { openAt: 1.0, useAt: 1.9, then: () => { U.Timer.start(s.endsAt, s.timerTotal, () => {}); U.renderPlay({ state: s, word: word("كبسة") }); } });
+    bubbles([[2.6, "لاااا 😱", 40, 1500, "bad"], [3.1, "حرام عليكم!", 600, 1640, "bad"]]);
+  },
+  uDouble() {
+    const U = G.WB.UI, s = state({ round: 10, explainerId: "a3" }); showTurn(s);
+    useHelper(s, 0, "double", { openAt: .8, useAt: 1.5 });
+    after(2.4, () => {
+      tapOn('[data-action="ready"]');
+      closeSheet(); U.renderReveal(word("مدقق حسابات")); U.setSkip(true, true); U.setReport(true, 3); U.show("reveal"); top0(); U.revealNotes(s);
+      after(.5, () => { const c = $g("#revealCard"); c.classList.remove("nudge"); tapOn(c); c.click(); });
+    });
+    SHOTS._d = s;
+  },
+  uGot() {
+    const U = G.WB.UI, s = SHOTS._d || state();
+    U.Timer.stop(); closeSheet(); s.phase = "play";
+    G.WB.Engine.record(s, 0, word("مدقق حسابات"));
+    U.updateBar(s); U.renderResult({ state: s, canNext: true, canCredit: true, canFix: false }); U.show("result"); top0();
+    confetti();
+  },
+  uSolo() {
+    const U = G.WB.UI, E = G.WB.Engine; U.Timer.stop(); closeSheet();
+    U.show("kind"); top0();
+    after(1.0, () => tapOn('[data-action="pick-solo"]'));
+    after(1.6, () => {
+      const s = E.createSolo([P("p1", "أحمد"), P("p2", "نورة"), P("p3", "فهد"), P("p4", "سارة")], { roundTime: 60, rounds: 2, categories: G.WB.CATEGORIES.map((c) => c.id) });
+      s.gameId = "promo-solo" + (++gid); E.beginTurn(s);
+      U.setMode && U.setMode("solo"); U.updateBar(s); U.renderTurn({ state: s, role: "local" }); U.show("turn"); top0();
+    });
+  }
+};
+const PHONE_SCENES = Object.keys(SHOTS).filter((k) => k[0] === "u");
+
+function bubbles(list) {
+  const box = document.getElementById("bubbles");
+  list.forEach(([at, txt, x, y, kind]) => after(at, () => box.insertAdjacentHTML("beforeend", `<div class="guess ${kind || ""}" style="left:${x}px;top:${y}px">${txt}</div>`)));
+}
+
+let shown = null;
+function enter(id) {
+  later.splice(0).forEach(clearTimeout);
+  document.getElementById("bubbles").innerHTML = "";
+  document.querySelectorAll(".scene").forEach((s) => s.classList.toggle("on", s.id === id));
+  const s = document.getElementById(id);
+  s.querySelectorAll("*").forEach((el) => { el.style.animation = "none"; el.offsetHeight; el.style.animation = ""; });
+  phone.classList.toggle("on", PHONE_SCENES.includes(id));
+  if (G && SHOTS[id]) { try { SHOTS[id](); } catch (e) { console.error(id, e); } }
+  if (id === "sHook") s.querySelector(".big").classList.add("shake");
+  if (id === "uGot") confetti();
+}
+function tick(t) {
+  const cur = TL.find(([, a, b]) => t >= a && t < b);
+  if (cur && cur[0] !== shown) { shown = cur[0]; enter(shown); }
+}
+function confetti() {
+  const box = document.getElementById("confetti"); box.innerHTML = "";
+  const cols = ["#3fe0b5", "#8f7bff", "#ffc35c", "#eef0f7", "#ff6b7a"];
+  for (let i = 0; i < 90; i++) box.insertAdjacentHTML("beforeend", `<i style="left:${Math.random() * 1080}px;background:${cols[i % 5]};animation-delay:${Math.random() * .8}s;animation-duration:${1.8 + Math.random() * 1.6}s"></i>`);
+}
+
+/* ===== الموسيقى والمؤثرات (Web Audio) ===== */
+let ac, master, music, NB;
+function setupAudio(ctx = new AudioContext()) {
+  ac = ctx;
+  master = ac.createGain(); master.gain.value = .9;
+  const comp = ac.createDynamicsCompressor(); master.connect(comp).connect(ac.destination);
+  music = ac.createGain(); music.gain.value = .8; music.connect(master);
+}
+const noiseBuf = () => { const b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; };
+function env(g, t, a, peak, dec) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); }
+function kick(t) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + .25); env(g, t, .005, 1, .32); o.connect(g).connect(music); o.start(t); o.stop(t + .4); }
+function noise(t, dur, type, f, q, peak, out = music) { const s = ac.createBufferSource(); s.buffer = NB; const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = ac.createGain(); env(g, t, .003, peak, dur); s.connect(fl).connect(g).connect(out); s.start(t); s.stop(t + dur + .05); }
+const hat = (t, p = .16) => noise(t, .05, "highpass", 8000, 1, p);
+function tone(t, f, dur, peak, type = "sine", out = music) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; env(g, t, .01, peak, dur); o.connect(g).connect(out); o.start(t); o.stop(t + dur + .05); }
+const snare = (t) => { noise(t, .18, "bandpass", 1900, .8, .45); tone(t, 190, .12, .25, "triangle"); };
+function bass(t, f, dur) { const o = ac.createOscillator(), fl = ac.createBiquadFilter(), g = ac.createGain(); o.type = "sawtooth"; o.frequency.value = f; fl.type = "lowpass"; fl.frequency.value = 420; env(g, t, .01, .45, dur); o.connect(fl).connect(g).connect(music); o.start(t); o.stop(t + dur + .05); }
+function pad(t, freqs, dur) { freqs.forEach((f) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = "triangle"; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(.06, t + .4); g.gain.linearRampToValueAtTime(0.0001, t + dur); o.connect(g).connect(music); o.start(t); o.stop(t + dur + .1); }); }
+function riser(t, dur) { const s = ac.createBufferSource(); s.buffer = NB; s.loop = true; const fl = ac.createBiquadFilter(); fl.type = "bandpass"; fl.Q.value = 4; fl.frequency.setValueAtTime(300, t); fl.frequency.exponentialRampToValueAtTime(6000, t + dur); const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(.35, t + dur); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + .05); s.connect(fl).connect(g).connect(master); s.start(t); s.stop(t + dur + .1); }
+const whoosh = (t) => noise(t, .35, "bandpass", 1200, 1.5, .4, master);
+const pop = (t, f = 700) => tone(t, f, .12, .5, "sine", master);
+const click = (t) => { tone(t, 1800, .03, .3, "square", master); pop(t + .02, 900); };
+const ding = (t) => { tone(t, 1318, 1.2, .35, "sine", master); tone(t + .08, 1760, 1, .25, "sine", master); };
+const zap = (t) => { riser(t - .35, .35); tone(t, 520, .3, .4, "sawtooth", master); tone(t + .06, 780, .4, .35, "triangle", master); noise(t, .5, "highpass", 2500, .7, .35, master); };
+const buzz = (t) => { tone(t, 220, .25, .35, "square", master); tone(t + .3, 196, .3, .35, "square", master); };
+
+function playMusic(t0) {
+  NB = noiseBuf();
+  const B = .5, intro = TL[0][2];
+  pad(t0, [220, 261.6, 329.6], intro); riser(t0 + intro - 1.2, 1.2);
+  const notes = [110, 110, 87.3, 98];
+  for (let i = 0; ; i++) {
+    const t = t0 + intro + i * B; if (t > t0 + END - 1.5) break;
+    kick(t); hat(t + B / 2);
+    if (i % 2 === 1) snare(t);
+    if (i % 2 === 0) bass(t, notes[Math.floor(i / 2) % 4], B * 1.8);
+    if (i % 8 === 0) pad(t, [220, 261.6, 329.6].map((f) => f * (notes[Math.floor(i / 2) % 4] / 110)), B * 8);
+  }
+  TL.forEach(([id, a], k) => {
+    const t = t0 + a;
+    if (k > 0) whoosh(t - .05);
+    if (id === "sHook") { pop(t + .3, 520); pop(t + .9, 880); }
+    if (id === "uPick") [1.75, 2.35, 2.95].forEach((d, i) => { click(t + d); pop(t + d + .05, 700 + i * 160); });
+    if (id === "uEyes") { click(t + .9); click(t + 1.7); zap(t + 1.75); }
+    if (id === "uMute") { click(t + .8); click(t + 1.5); click(t + 2.1); zap(t + 2.15); }
+    if (id === "uRush") { click(t + 1.0); click(t + 1.9); zap(t + 1.95); buzz(t + 2.2); pop(t + 2.6, 420); pop(t + 3.1, 380); }
+    if (id === "uDouble") { click(t + .8); click(t + 1.5); zap(t + 1.55); click(t + 2.4); click(t + 2.9); pop(t + 3.15, 880); }
+    if (id === "uGot") { ding(t); noise(t, .9, "highpass", 3000, .5, .5, master); }
+    if (id === "uSolo") { click(t + 1.0); ding(t + 1.6); }
+    if (id === "sEnd") { kick(t); [.3, .55, .8].forEach((d) => pop(t + d, 760)); ding(t + 1.1); }
+  });
+  pad(t0 + END - 1.5, [220, 277.2, 329.6, 440], 1.6);
+}
+
+/* ===== التشغيل ===== */
+let t0 = null;
+function loop() { if (t0 === null) return; const t = ac.currentTime - t0; tick(t); if (t < END) requestAnimationFrame(loop); }
+const startBtn = document.getElementById("start");
+function start() {
+  if (startBtn.classList.contains("wait")) return;
+  startBtn.style.display = "none";
+  if (!ac) setupAudio();
+  if (ac.state === "suspended") ac.resume();
+  shown = null; t0 = ac.currentTime + .15; playMusic(t0); requestAnimationFrame(loop);
+}
+startBtn.classList.add("wait"); gameReady.then(() => startBtn.classList.remove("wait"));
+startBtn.addEventListener("click", start);
+addEventListener("keydown", (e) => { if (e.key.toLowerCase() === "r") location.reload(); });
+
+/* ===== التصدير لفيديو (render-promo.js) ===== */
+if (params.has("render")) {
+  startBtn.style.display = "none";
+  Promise.all([document.fonts.ready, gameReady]).then(() => { window.renderReady = true; });
+  window.renderInfo = () => ({ end: END });
+  let base = 0;
+  window.beginRender = () => { base = performance.now(); shown = null; };
+  const born = new WeakMap();
+  window.renderStep = () => {
+    const now = performance.now();
+    tick((now - base) / 1000);
+    for (const doc of G ? [document, G.document] : [document]) {
+      void doc.documentElement.offsetHeight;
+      for (const a of doc.getAnimations()) {
+        if (!born.has(a)) { born.set(a, now); a.pause(); }
+        a.currentTime = now - born.get(a);
+      }
+    }
+  };
+  window.renderAudio = async () => {
+    const rate = 48000, ctx = new OfflineAudioContext(2, Math.ceil(rate * (END + .5)), rate);
+    setupAudio(ctx); playMusic(0);
+    const buf = await ctx.startRendering();
+    const n = buf.length, L = buf.getChannelData(0), R = buf.getChannelData(1);
+    const wav = new DataView(new ArrayBuffer(44 + n * 4));
+    const str = (o, s) => [...s].forEach((c, i) => wav.setUint8(o + i, c.charCodeAt(0)));
+    str(0, "RIFF"); wav.setUint32(4, 36 + n * 4, true); str(8, "WAVEfmt "); wav.setUint32(16, 16, true);
+    wav.setUint16(20, 1, true); wav.setUint16(22, 2, true); wav.setUint32(24, rate, true); wav.setUint32(28, rate * 4, true);
+    wav.setUint16(32, 4, true); wav.setUint16(34, 16, true); str(36, "data"); wav.setUint32(40, n * 4, true);
+    for (let i = 0; i < n; i++) {
+      wav.setInt16(44 + i * 4, Math.max(-1, Math.min(1, L[i])) * 32767, true);
+      wav.setInt16(46 + i * 4, Math.max(-1, Math.min(1, R[i])) * 32767, true);
+    }
+    const bytes = new Uint8Array(wav.buffer); let bin = "";
+    for (let i = 0; i < bytes.length; i += 32768) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
+    return btoa(bin);
+  };
+}
+
+const at = parseFloat(params.get("at"));
+if (!isNaN(at)) {
+  startBtn.style.display = "none"; stage.classList.add("static");
+  Promise.all([document.fonts.ready, gameReady]).then(() => { tick(at); });
+}
+</script>
+</body>
+</html>
