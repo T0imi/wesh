@@ -1,0 +1,135 @@
+<!doctype html>
+<!-- ستوريات جمالية لـ «وش الكلمة؟» (١٠٨٠×١٩٢٠): صور حلوة بدون شرح، كلام قليل.
+     stories-art.html?s=1 … ?s=6 -->
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="robots" content="noindex" />
+<title>ستوري وش الكلمة؟</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@500;700&family=Lalezar&display=block" rel="stylesheet" />
+<style>
+  :root { --bg:#08090f; --violet:#8f7bff; --violet-d:#6a55f0; --mint:#3fe0b5; --gold:#ffc35c; --pink:#ff7ab6; --text:#eef0f7; --muted:#9aa0b8; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
+  body { font-family: "IBM Plex Sans Arabic", sans-serif; color: var(--text); }
+  .st { position: absolute; inset: 0; display: none; overflow: hidden; background: var(--bg); }
+  .st.on { display: block; }
+  .abs { position: absolute; }
+  .center { position: absolute; left: 50%; transform: translateX(-50%); text-align: center; white-space: nowrap; }
+  .lz { font-family: "Lalezar", sans-serif; font-weight: 400; }
+  .glowtxt { background: linear-gradient(100deg,#fff 25%,#d9d2ff 55%,var(--violet)); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .25em; }
+  .tag { font: 700 40px "IBM Plex Sans Arabic"; color: rgba(238,240,247,.55); letter-spacing: 1px; }
+  .handle { font: 700 36px "IBM Plex Sans Arabic"; color: rgba(238,240,247,.45); direction: ltr; }
+  .grain { position: absolute; inset: 0; opacity: .07; pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .orb { position: absolute; border-radius: 50%; filter: blur(90px); }
+
+  /* كرت اللعبة */
+  .card { position: absolute; border-radius: 56px; display: grid; place-items: center; box-shadow: 0 50px 120px rgba(0,0,0,.55); }
+  .card.back { background: linear-gradient(160deg,#2c2656,#141729); border: 5px solid rgba(143,123,255,.55); }
+  .card.back::after { content: "؟"; font: 400 300px "Lalezar"; color: var(--mint); text-shadow: 0 0 60px rgba(63,224,181,.55); line-height: 1; padding-top: 40px; }
+  .card.front { background: linear-gradient(160deg,#ffffff,#ebe6ff); color: #15131f; align-content: center; gap: 10px; }
+  .card.front small { font: 700 34px "IBM Plex Sans Arabic"; color: var(--violet-d); }
+  .card.front b { font: 400 110px/1.1 "Lalezar"; text-align: center; }
+  .card.mini { border-radius: 30px; font: 400 64px/1.1 "Lalezar"; color: #15131f; background: linear-gradient(160deg,#fff,#e9e4ff); box-shadow: 0 30px 70px rgba(0,0,0,.6); padding: 0 26px; }
+  .card.mini.d { width: 150px; padding: 0;  background: linear-gradient(160deg,#2c2656,#141729); color: var(--mint); border: 3px solid rgba(143,123,255,.5); }
+
+  /* ١: البطل */
+  .q-hero { position: absolute; left: 50%; top: 560px; width: 520px; height: 520px; margin-left: -260px; border-radius: 140px; background: var(--mint); display: grid; place-items: center;
+    transform: rotate(-10deg); box-shadow: 0 80px 200px -20px rgba(63,224,181,.75), inset 0 -20px 60px rgba(0,0,0,.18); }
+  .q-hero span { font: 400 460px/1 "Lalezar"; color: #05241b; padding-top: 70px; }
+
+  /* ٣: المؤقت */
+  .ring { position: absolute; left: 50%; top: 520px; width: 720px; height: 720px; margin-left: -360px; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring .num { position: absolute; inset: 0; display: grid; place-items: center; font: 400 330px/1 "Lalezar"; color: #ff6b7a; text-shadow: 0 0 80px rgba(255,107,122,.6); padding-top: 50px; }
+
+  /* ٥: الشلة */
+  .bub { position: absolute; font: 700 56px "IBM Plex Sans Arabic"; padding: 22px 46px; border-radius: 999px; background: #1a1d2c; border: 3px solid #343a58; box-shadow: 0 24px 60px rgba(0,0,0,.55); white-space: nowrap; }
+  .bub.ok { background: var(--mint); color: #062018; border-color: transparent; box-shadow: 0 24px 80px rgba(63,224,181,.5); }
+  .bub.no { opacity: .55; }
+</style>
+</head>
+<body>
+
+<!-- ١: الشعار بطل الصورة -->
+<section class="st" data-s="1">
+  <div class="orb" style="width:900px;height:900px;left:-200px;top:300px;background:rgba(143,123,255,.45)"></div>
+  <div class="orb" style="width:800px;height:800px;right:-260px;top:900px;background:rgba(63,224,181,.35)"></div>
+  <div class="card back" style="width:330px;height:430px;left:-40px;top:330px;transform:rotate(-18deg);opacity:.45"></div>
+  <div class="card back" style="width:330px;height:430px;right:-60px;top:690px;transform:rotate(16deg);opacity:.45"></div>
+  <div class="q-hero"><span>؟</span></div>
+  <p class="center lz glowtxt" style="top:1190px;font-size:180px;line-height:1.2">وش الكلمة</p>
+  <p class="center tag" style="top:1450px">اسكت… واشرح 🤫</p>
+  <div class="grain"></div>
+</section>
+
+<!-- ٢: كرت مقلوب نصه -->
+<section class="st" data-s="2">
+  <div class="orb" style="width:1000px;height:1000px;left:40px;top:420px;background:rgba(143,123,255,.4)"></div>
+  <div class="card back" style="width:520px;height:690px;left:110px;top:540px;transform:rotate(-12deg)"></div>
+  <div class="card front" style="width:520px;height:690px;left:440px;top:610px;transform:rotate(9deg)"><small>أكل ومشروبات</small><b>كبسة</b></div>
+  <p class="center lz" style="top:300px;font-size:120px">تقدر تشرحها؟ 👀</p>
+  <p class="center tag" style="top:1460px">بدون ولا كلمة</p>
+  <div class="grain"></div>
+</section>
+
+<!-- ٣: آخر ثواني -->
+<section class="st" data-s="3">
+  <div class="orb" style="width:900px;height:900px;left:90px;top:440px;background:rgba(255,107,122,.32)"></div>
+  <div class="ring">
+    <svg viewBox="0 0 520 520"><circle cx="260" cy="260" r="230" fill="none" stroke="#1f2233" stroke-width="22"/>
+      <circle cx="260" cy="260" r="230" fill="none" stroke="#ff6b7a" stroke-width="22" stroke-linecap="round" stroke-dasharray="1445" stroke-dashoffset="1300" style="filter:drop-shadow(0 0 24px rgba(255,107,122,.8))"/></svg>
+    <div class="num">٣</div>
+  </div>
+  <p class="center lz" style="top:300px;font-size:120px">يلااااا! 😱</p>
+  <p class="center lz" style="top:1340px;font-size:110px;color:var(--mint)">جابوها؟</p>
+  <div class="grain"></div>
+</section>
+
+<!-- ٤: كلمات طايرة -->
+<section class="st" data-s="4">
+  <div class="orb" style="width:1000px;height:1000px;left:40px;top:500px;background:rgba(63,224,181,.25)"></div>
+  <div class="orb" style="width:700px;height:700px;left:-200px;top:150px;background:rgba(143,123,255,.35)"></div>
+  <div class="card mini" style="left:90px;top:420px;height:150px;transform:rotate(-14deg)">مكيف</div>
+  <div class="card mini d" style="left:640px;top:380px;height:150px;transform:rotate(10deg)">؟</div>
+  <div class="card mini" style="left:560px;top:640px;height:150px;transform:rotate(-6deg)">مندي</div>
+  <div class="card mini" style="left:60px;top:700px;height:150px;transform:rotate(8deg)">مأذون شرعي</div>
+  <div class="card mini" style="left:520px;top:1200px;height:150px;transform:rotate(12deg)">غسيل السيارة</div>
+  <div class="card mini d" style="left:120px;top:1260px;height:150px;transform:rotate(-10deg)">؟</div>
+  <div class="card mini" style="left:170px;top:1150px;height:150px;transform:rotate(4deg)">جمل</div>
+  <div class="card mini" style="left:330px;top:500px;height:150px;transform:rotate(-12deg)">كشتة</div>
+  <p class="center lz glowtxt" style="top:910px;font-size:150px;line-height:1.2;filter:drop-shadow(0 20px 50px rgba(0,0,0,.8))">وش الكلمة؟</p>
+  <div class="grain"></div>
+</section>
+
+<!-- ٥: الشلة تصارخ -->
+<section class="st" data-s="5">
+  <div class="orb" style="width:900px;height:900px;left:90px;top:520px;background:rgba(143,123,255,.38)"></div>
+  <div class="bub no" style="right:110px;top:470px;transform:rotate(-4deg)">رز؟</div>
+  <div class="bub no" style="left:100px;top:640px;transform:rotate(5deg)">مقلوبة؟!</div>
+  <div class="bub no" style="right:180px;top:820px;transform:rotate(3deg)">مندي؟</div>
+  <div class="bub no" style="left:150px;top:1000px;transform:rotate(-6deg)">برياني؟؟</div>
+  <div class="bub ok" style="left:50%;top:1200px;transform:translateX(-50%) rotate(-3deg) scale(1.5)">كبسة!! 🎉</div>
+  <p class="center lz" style="top:290px;font-size:110px">كل سهرة كذا 😂</p>
+  <div class="grain"></div>
+</section>
+
+<!-- ٦: الليلة؟ -->
+<section class="st" data-s="6">
+  <div class="orb" style="width:1100px;height:1100px;left:-10px;top:400px;background:radial-gradient(circle,rgba(255,195,92,.35),rgba(143,123,255,.25) 60%,transparent)"></div>
+  <p class="center lz" style="top:420px;font-size:200px;line-height:1.15">الليلة<br><span style="color:var(--gold)">سهرة؟</span></p>
+  <p class="center" style="top:930px;font-size:200px">🌙</p>
+  <div class="center" style="top:1220px;display:flex;align-items:center;gap:20px;font:400 110px Lalezar">
+    <span class="glowtxt">وش الكلمة</span>
+    <span style="display:inline-grid;place-items:center;width:110px;height:110px;border-radius:32px;background:var(--mint);color:#05241b;font-size:90px;transform:rotate(-10deg);box-shadow:0 30px 80px -10px rgba(63,224,181,.7)">؟</span>
+  </div>
+  <div class="grain"></div>
+</section>
+
+<script>
+const n = new URLSearchParams(location.search).get("s") || "1";
+document.querySelector(`.st[data-s="${n}"]`).classList.add("on");
+</script>
+</body>
+</html>
