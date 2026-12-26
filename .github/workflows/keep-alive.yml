@@ -1,0 +1,20 @@
+# بوت يومي يدخل على Supabase عشان ما يتوقف من قلة الاستخدام (التفاصيل في tools/keep-alive.mjs).
+# لو فشل، GitHub يرسل إيميل لصاحب المستودع.
+# تشغيل يدوي: تبويب Actions ← keep-alive ← Run workflow
+name: keep-alive
+on:
+  schedule:
+    - cron: "17 9 * * *" # كل يوم ١٢:١٧ الظهر بتوقيت السعودية
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/keep-alive.mjs
