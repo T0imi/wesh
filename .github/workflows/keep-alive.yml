@@ -6,6 +6,9 @@ on:
   schedule:
     - cron: "17 9 * * *" # كل يوم ١٢:١٧ الظهر بتوقيت السعودية
   workflow_dispatch:
+  push: # ويتأكد على طول إذا تعدّل البوت أو إعدادات Supabase
+    branches: [main]
+    paths: [tools/keep-alive.mjs, .github/workflows/keep-alive.yml, js/config.js]
 permissions:
   contents: read
 jobs:
